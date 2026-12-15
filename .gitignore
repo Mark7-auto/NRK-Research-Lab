@@ -1,0 +1,38 @@
+# 模型权重与大体积二进制（只跟踪清单和许可证记录）
+models/*
+!models/MODEL_INDEX.md
+!models/licenses/
+models/licenses/*
+!models/licenses/*.md
+*.apk
+*.aab
+*.ply
+*.splat
+*.spz
+*.onnx
+*.dlc
+*.safetensors
+*.ckpt
+*.pth
+*.pt
+
+# 样本原始数据与私人素材
+samples/
+private/
+
+# Python / 本地开发环境
+.venv/
+venv/
+__pycache__/
+*.pyc
+.cache/
+
+# 本地输出、日志与临时文件
+outputs/
+tmp/
+logs/
+*.log
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
