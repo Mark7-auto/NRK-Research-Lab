@@ -1,0 +1,18 @@
+[PASS] 01_outputs_exist: 15 videos, 1350 frame rows, 21 contact sheets, all required PNG/CSV/JSON present
+[PASS] 02_videos_decodable_metadata: 15/15 H.264/yuv420p/tv-bt709/30fps/3.0s/no-audio
+[PASS] 03_frame_count_90: 15/15 decode to exactly 90 frames
+[PASS] 04_fps_30: actual fps=30.000 for all videos
+[PASS] 05_duration_3s: duration range 3.000..3.000s
+[PASS] 06_aspect_ratio: all video aspect ratios match source (within even-rounding tolerance)
+[PASS] 07_no_audio: all 15 videos have 0 audio tracks
+[PASS] 08_no_black_or_corrupt_frames: frame mean 108.3..143.5, min RGB std 57.0; no all-black/flat frames
+[PASS] 09_no_abnormal_duplicates_or_skips: no abnormal duplicate frames (endpoint sub-0.002deg exact duplicate: 10_M1_005 88->89); min frame diff 0.000000; center-crossing spike ratio max 10.17 (known P1 discontinuity, recorded)
+[PASS] 10_camera_trajectory_continuous: theta=-cos trajectory, monotonic left->right, max step 0.00974 deg
+[PASS] 11_left_right_pose: R_y(-theta) and C=W_anchor-R*W_anchor match CSV; left->center->right signs correct
+[PASS] 12_anchor_drift_controlled: max anchor drift 0.0000px over all frames; anchor in frame always
+[PASS] 13_exact_center_reference: center reference MAE<= 0.000578, min PSNR 38.48dB, coverage=1.0
+[PASS] 14_fixed_safe_crop: fixed centered crop ~1.05x for every frame/variant (even-rounded actual factors); no per-frame reframing
+[PASS] 15_inputs_and_depths_unchanged: 6 input images and their B-01 depth files unchanged (SHA-256 = manifest/B-02 records)
+[PASS] 16_history_not_overwritten: historical 4 files unchanged; existing run refused overwrite; archived first run retained
+[PASS] 17_encode_color_diff_recorded: frame45 pre/post-encode color diff recorded and recomputed: max MAE 0.00869 (~2.22/255), max abs 107
+17/17 passed; failed=0

@@ -1,0 +1,16 @@
+[PASS] inputs_unchanged: 6 input images match B-01 manifest; 24 B-01 hashes identical before/after (b02_refine_20261216b)
+[PASS] output_depth_dimensions: all R0-R5 shape (96,128) float32
+[PASS] no_nan_or_inf: all R0-R5 finite on synthetic step
+[PASS] depth_direction_preserved: all R0-R5 corr>0.95 and right side (nearer 1.8) > left side (0.3)
+[PASS] constant_depth_handling: all R0-R5 preserve constant 1.5 within 1e-3
+[PASS] planar_and_step_synthetic: planar mean|delta|<0.015; step contrast >0.8*ref (1.50) for all
+[PASS] no_severe_overflow: large outlier stays finite, no severe overflow, R3-R5 within input range tolerance
+[PASS] center_view_reprojection_consistent: center PSNR=168.1 dB, uncovered=0, max pixel diff=0
+[PASS] near_parallax_gt_far: 2deg shift near=1.795px > far=0.674px
+[PASS] occlusion_relationship_correct: z-buffer picks near red point at overlapping pixel; occluded fraction=0.5
+[PASS] hole_mask_correct: mask consistent; holes=158 = border(140)+small(18)+large(0)
+[PASS] reproducible_results: R3/R4/R5 bitwise identical across two runs
+[PASS] no_overwrite_existing_runs: prepare_run_dir refuses existing non-empty directory and preserves content
+[PASS] roi_boxes_valid: all 12 ROI boxes valid and inside bounds
+
+14/14 passed; failed=0

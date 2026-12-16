@@ -1,0 +1,2390 @@
+{
+  "task": "B-02.5 camera geometry audit",
+  "created_local": "2026-12-16",
+  "conventions": {
+    "vertical_fov_deg": 50.0,
+    "fov_definition": "fy = (H/2)/tan(vfov/2), fx = fy, cx=W/2, cy=H/2; pixel centres at (i+0.5,j+0.5)",
+    "depth_mapping": "relative inverse depth p1..p99 linearly mapped to inverse depth 1/z_far..1/z_near; Z_near=1, Z_far=10 scene units (not metres); values clipped",
+    "orbit_pose": "C=(R*sin(theta),0,R*(1-cos(theta))), R_c2w=[right,up,forward]; right=(cos,0,sin), up=(0,1,0), forward=(-sin,0,cos); R=anchor_depth",
+    "anchor_depth": "median Z of central 30% x 30% crop of R0 at work resolution",
+    "pixel_centres": "integer pixel index coordinates; continuous u=fx*X/Z+cx, source point centre=(i+0.5,j+0.5)",
+    "z_buffer": "nearest-z point splatting; depth conflict tolerance 0.05*anchor",
+    "hole_classes": "4-connected BFS from image border; interior components <=4 px = small, >4 px = large"
+  },
+  "b02_params": "E:\\NRK-Research-Lab\\outputs\\b02-depth-refinement\\b02_refine_20261216b\\params.json",
+  "samples": {
+    "10": {
+      "sample": "10_portrait_by_car",
+      "input_width": 3072,
+      "input_height": 4536,
+      "work_width": 488,
+      "work_height": 720,
+      "geometry": {
+        "width": 488,
+        "height": 720,
+        "vfov_deg": 50.0,
+        "hfov_deg": 35.078590910557025,
+        "fx": 772.0224913834411,
+        "fy": 772.0224913834411,
+        "cx": 244.0,
+        "cy": 360.0
+      },
+      "depth_map": {
+        "p1": 0.0019995481939986347,
+        "p99": 6.3820314836502074,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "anchor_depth": 2.261570453643799,
+      "depth_stats": {
+        "z_min": 1.0,
+        "z_max": 10.0,
+        "z_mean": 4.0071587562561035,
+        "z_median": 2.0096986293792725,
+        "z_p1": 1.0,
+        "z_p5": 1.0169596672058105,
+        "z_p10": 1.132112979888916,
+        "z_p25": 1.4869961738586426,
+        "z_p50": 2.0096986293792725,
+        "z_p75": 8.069526672363281,
+        "z_p90": 9.788711547851562,
+        "z_p95": 9.90855884552002,
+        "z_p99": 10.0
+      },
+      "views": {
+        "0.0": {
+          "C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "R_c2w": [
+            [
+              1.0,
+              0.0,
+              -0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "camera_translation_units": 0.0,
+          "camera_C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "in_target_points": 351360,
+          "parallax_px_median": 0.0,
+          "parallax_px_p90": 0.0,
+          "parallax_px_p95": 2.842170943040401e-14,
+          "parallax_px_p99": 2.842170943040401e-14,
+          "parallax_px_max": 5.684341886080802e-14,
+          "parallax_px_mean": 2.30740340819181e-15,
+          "parallax_px_p10": 0.0,
+          "parallax_px_p25": 0.0,
+          "parallax_px_p75": 0.0,
+          "parallax_width_median": 0.0,
+          "theoretical_border_exposure_anchor_plane": 0.0
+        },
+        "1.0": {
+          "C": [
+            0.03946984674354322,
+            0.0,
+            0.0003444481342523443
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              -0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.0394713496915925,
+          "camera_C": [
+            0.03946984674354322,
+            0.0,
+            0.0003444481342523443
+          ],
+          "in_target_points": 346201,
+          "parallax_px_median": 7.923301756600324,
+          "parallax_px_p90": 13.310080376425503,
+          "parallax_px_p95": 15.978498090281107,
+          "parallax_px_p99": 16.797044723275178,
+          "parallax_px_max": 17.00056267936887,
+          "parallax_px_mean": 7.761342262720511,
+          "parallax_px_p10": 1.1742994777494005,
+          "parallax_px_p25": 4.508348656634325,
+          "parallax_px_p75": 10.690372205578115,
+          "parallax_width_median": 0.016236274091394106,
+          "theoretical_border_exposure_anchor_plane": 0.003420992714025517
+        },
+        "-1.0": {
+          "C": [
+            -0.03946984674354322,
+            0.0,
+            0.0003444481342523443
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.0394713496915925,
+          "camera_C": [
+            -0.03946984674354322,
+            0.0,
+            0.0003444481342523443
+          ],
+          "in_target_points": 345471,
+          "parallax_px_median": 7.799877105972826,
+          "parallax_px_p90": 13.25283124219078,
+          "parallax_px_p95": 15.960155064158158,
+          "parallax_px_p99": 16.760617392836348,
+          "parallax_px_max": 17.00056267936887,
+          "parallax_px_mean": 7.701489996874419,
+          "parallax_px_p10": 1.214267940359946,
+          "parallax_px_p25": 4.404116286787826,
+          "parallax_px_p75": 10.649239761598672,
+          "parallax_width_median": 0.01598335472535415,
+          "theoretical_border_exposure_anchor_plane": 0.003420992714025517
+        },
+        "2.0": {
+          "C": [
+            0.07892767058941538,
+            0.0,
+            0.0013776876147711425
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              -0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.07893969348708646,
+          "camera_C": [
+            0.07892767058941538,
+            0.0,
+            0.0013776876147711425
+          ],
+          "in_target_points": 341158,
+          "parallax_px_median": 15.753707965474234,
+          "parallax_px_p90": 26.4921041107001,
+          "parallax_px_p95": 32.00782747749148,
+          "parallax_px_p99": 33.62497139121626,
+          "parallax_px_max": 34.011597728839774,
+          "parallax_px_mean": 15.486194661268629,
+          "parallax_px_p10": 2.2773409836647835,
+          "parallax_px_p25": 9.074581542542091,
+          "parallax_px_p75": 21.347459968826584,
+          "parallax_width_median": 0.03228218845384064,
+          "theoretical_border_exposure_anchor_plane": 0.00883424408014577
+        },
+        "-2.0": {
+          "C": [
+            -0.07892767058941538,
+            0.0,
+            0.0013776876147711425
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.07893969348708646,
+          "camera_C": [
+            -0.07892767058941538,
+            0.0,
+            0.0013776876147711425
+          ],
+          "in_target_points": 339997,
+          "parallax_px_median": 15.283013986634728,
+          "parallax_px_p90": 26.21984514963071,
+          "parallax_px_p95": 31.94319662602644,
+          "parallax_px_p99": 33.48873981302119,
+          "parallax_px_max": 34.011597728839774,
+          "parallax_px_mean": 15.251084589869464,
+          "parallax_px_p10": 2.437550017003548,
+          "parallax_px_p25": 8.656821914949546,
+          "parallax_px_p75": 21.195752807679696,
+          "parallax_width_median": 0.03131765161195641,
+          "theoretical_border_exposure_anchor_plane": 0.00883424408014577
+        },
+        "4.0": {
+          "C": [
+            0.1577591799700932,
+            0.0,
+            0.005509071958942883
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              -0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.15785534117883077,
+          "camera_C": [
+            0.1577591799700932,
+            0.0,
+            0.005509071958942883
+          ],
+          "in_target_points": 331604,
+          "parallax_px_median": 31.115059132944083,
+          "parallax_px_p90": 52.62967424120092,
+          "parallax_px_p95": 64.07399826847619,
+          "parallax_px_p99": 67.36769520482062,
+          "parallax_px_max": 68.10712419885832,
+          "parallax_px_mean": 30.817747571415083,
+          "parallax_px_p10": 4.277556925409103,
+          "parallax_px_p25": 18.36095333576779,
+          "parallax_px_p75": 42.60064402572661,
+          "parallax_width_median": 0.0637603670757051,
+          "theoretical_border_exposure_anchor_plane": 0.017548952641165738
+        },
+        "-4.0": {
+          "C": [
+            -0.1577591799700932,
+            0.0,
+            0.005509071958942883
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.15785534117883077,
+          "camera_C": [
+            -0.1577591799700932,
+            0.0,
+            0.005509071958942883
+          ],
+          "in_target_points": 328995,
+          "parallax_px_median": 29.275574890007988,
+          "parallax_px_p90": 51.36139499465801,
+          "parallax_px_p95": 63.9747557519589,
+          "parallax_px_p99": 66.86143935271559,
+          "parallax_px_max": 68.10712419885832,
+          "parallax_px_mean": 29.86134096954409,
+          "parallax_px_p10": 4.89874980619461,
+          "parallax_px_p25": 16.688878720736966,
+          "parallax_px_p75": 41.978359334126054,
+          "parallax_width_median": 0.05999093215165571,
+          "theoretical_border_exposure_anchor_plane": 0.017548952641165738
+        }
+      },
+      "b02_r0_stats": {
+        "0.0": {
+          "uncovered_fraction": 0.0,
+          "hole_border_fraction_of_image": 0.0,
+          "hole_small_fraction_of_image": 0.0,
+          "hole_large_fraction_of_image": 0.0,
+          "conflict_fraction_of_covered": 0.0
+        },
+        "1.0": {
+          "uncovered_fraction": 0.04665585154826958,
+          "hole_border_fraction_of_image": 0.01680327868852459,
+          "hole_small_fraction_of_image": 0.007123747723132969,
+          "hole_large_fraction_of_image": 0.02272882513661202,
+          "conflict_fraction_of_covered": 0.013840169330113115
+        },
+        "-1.0": {
+          "uncovered_fraction": 0.04665015938069217,
+          "hole_border_fraction_of_image": 0.014788251366120218,
+          "hole_small_fraction_of_image": 0.011816939890710382,
+          "hole_large_fraction_of_image": 0.020044968123861567,
+          "conflict_fraction_of_covered": 0.01598953933050521
+        },
+        "2.0": {
+          "uncovered_fraction": 0.09034608378870675,
+          "hole_border_fraction_of_image": 0.03262750455373406,
+          "hole_small_fraction_of_image": 0.012315004553734061,
+          "hole_large_fraction_of_image": 0.045403574681238616,
+          "conflict_fraction_of_covered": 0.03114362234681618
+        },
+        "-2.0": {
+          "uncovered_fraction": 0.08929587887067396,
+          "hole_border_fraction_of_image": 0.0296448087431694,
+          "hole_small_fraction_of_image": 0.020597108378870674,
+          "hole_large_fraction_of_image": 0.03905396174863388,
+          "conflict_fraction_of_covered": 0.03446724065190556
+        },
+        "4.0": {
+          "uncovered_fraction": 0.17492315573770492,
+          "hole_border_fraction_of_image": 0.12381033697632059,
+          "hole_small_fraction_of_image": 0.019931124772313298,
+          "hole_large_fraction_of_image": 0.031181693989071037,
+          "conflict_fraction_of_covered": 0.06883086868185126
+        },
+        "-4.0": {
+          "uncovered_fraction": 0.16075535063752278,
+          "hole_border_fraction_of_image": 0.04774874772313297,
+          "hole_small_fraction_of_image": 0.03593465391621129,
+          "hole_large_fraction_of_image": 0.07707194899817851,
+          "conflict_fraction_of_covered": 0.05831244891937994
+        }
+      }
+    },
+    "02": {
+      "sample": "02_macro_pine_droplets",
+      "input_width": 3072,
+      "input_height": 4096,
+      "work_width": 540,
+      "work_height": 720,
+      "geometry": {
+        "width": 540,
+        "height": 720,
+        "vfov_deg": 50.0,
+        "hfov_deg": 38.55260281805282,
+        "fx": 772.0224913834411,
+        "fy": 772.0224913834411,
+        "cx": 270.0,
+        "cy": 360.0
+      },
+      "depth_map": {
+        "p1": -0.005574493878521025,
+        "p99": 3.8233534765243533,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "anchor_depth": 6.602544784545898,
+      "depth_stats": {
+        "z_min": 1.0,
+        "z_max": 10.0,
+        "z_mean": 6.048996448516846,
+        "z_median": 6.684515953063965,
+        "z_p1": 1.000077247619629,
+        "z_p5": 1.1208888292312622,
+        "z_p10": 1.2184512615203857,
+        "z_p25": 5.714171409606934,
+        "z_p50": 6.684515953063965,
+        "z_p75": 7.588538646697998,
+        "z_p90": 8.933220863342285,
+        "z_p95": 9.870664596557617,
+        "z_p99": 10.0
+      },
+      "views": {
+        "0.0": {
+          "C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "R_c2w": [
+            [
+              1.0,
+              0.0,
+              -0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "camera_translation_units": 0.0,
+          "camera_C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "in_target_points": 388800,
+          "parallax_px_median": 0.0,
+          "parallax_px_p90": 0.0,
+          "parallax_px_p95": 2.842170943040401e-14,
+          "parallax_px_p99": 5.684341886080802e-14,
+          "parallax_px_max": 5.684341886080802e-14,
+          "parallax_px_mean": 2.4126288529862497e-15,
+          "parallax_px_p10": 0.0,
+          "parallax_px_p25": 0.0,
+          "parallax_px_p75": 0.0,
+          "parallax_width_median": 0.0,
+          "theoretical_border_exposure_anchor_plane": 0.0
+        },
+        "1.0": {
+          "C": [
+            0.11523029510026152,
+            0.0,
+            0.0010055995508299017
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              -0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.11523468288388693,
+          "camera_C": [
+            0.11523029510026152,
+            0.0,
+            0.0010055995508299017
+          ],
+          "in_target_points": 379001,
+          "parallax_px_median": 2.131826131737853,
+          "parallax_px_p90": 58.21168231411332,
+          "parallax_px_p95": 64.88755530944206,
+          "parallax_px_p99": 74.51572247677211,
+          "parallax_px_max": 75.26662131916305,
+          "parallax_px_mean": 12.157425696857583,
+          "parallax_px_p10": 0.31833104690082337,
+          "parallax_px_p25": 0.9550708522372418,
+          "parallax_px_p75": 4.8874623597893105,
+          "parallax_width_median": 0.003947826169884912,
+          "theoretical_border_exposure_anchor_plane": 0.005200617283950604
+        },
+        "-1.0": {
+          "C": [
+            -0.11523029510026152,
+            0.0,
+            0.0010055995508299017
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.11523468288388693,
+          "camera_C": [
+            -0.11523029510026152,
+            0.0,
+            0.0010055995508299017
+          ],
+          "in_target_points": 382248,
+          "parallax_px_median": 2.1703000546343674,
+          "parallax_px_p90": 58.15083014367482,
+          "parallax_px_p95": 65.77867955794787,
+          "parallax_px_p99": 75.15206460694168,
+          "parallax_px_max": 75.503661424636,
+          "parallax_px_mean": 12.236907044491332,
+          "parallax_px_p10": 0.3171338644506449,
+          "parallax_px_p25": 0.9630219429283997,
+          "parallax_px_p75": 4.906275385313336,
+          "parallax_width_median": 0.0040190741752488286,
+          "theoretical_border_exposure_anchor_plane": 0.005200617283950604
+        },
+        "2.0": {
+          "C": [
+            0.23042548993637454,
+            0.0,
+            0.004022091887955554
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              -0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.230460590200523,
+          "camera_C": [
+            0.23042548993637454,
+            0.0,
+            0.004022091887955554
+          ],
+          "in_target_points": 369249,
+          "parallax_px_median": 4.1266353753530325,
+          "parallax_px_p90": 113.01561890314576,
+          "parallax_px_p95": 126.4942697234168,
+          "parallax_px_p99": 147.0865042764066,
+          "parallax_px_max": 149.89922484379443,
+          "parallax_px_mean": 22.768739228020728,
+          "parallax_px_p10": 0.6285264054930508,
+          "parallax_px_p25": 1.8513828369399334,
+          "parallax_px_p75": 9.510807474180751,
+          "parallax_width_median": 0.007641917361764875,
+          "theoretical_border_exposure_anchor_plane": 0.00851851851851848
+        },
+        "-2.0": {
+          "C": [
+            -0.23042548993637454,
+            0.0,
+            0.004022091887955554
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.230460590200523,
+          "camera_C": [
+            -0.23042548993637454,
+            0.0,
+            0.004022091887955554
+          ],
+          "in_target_points": 375742,
+          "parallax_px_median": 4.273537131940088,
+          "parallax_px_p90": 112.3629117466914,
+          "parallax_px_p95": 131.76063278869535,
+          "parallax_px_p99": 150.7998869875228,
+          "parallax_px_max": 151.08609160534002,
+          "parallax_px_mean": 23.203517144755708,
+          "parallax_px_p10": 0.6188992591093949,
+          "parallax_px_p25": 1.8796273877174627,
+          "parallax_px_p75": 9.600199654425694,
+          "parallax_width_median": 0.007913957651740904,
+          "theoretical_border_exposure_anchor_plane": 0.00851851851851848
+        },
+        "4.0": {
+          "C": [
+            0.46057024190758744,
+            0.0,
+            0.01608346725241368
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              -0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.4608509798727492,
+          "camera_C": [
+            0.46057024190758744,
+            0.0,
+            0.01608346725241368
+          ],
+          "in_target_points": 345520,
+          "parallax_px_median": 7.7083910008590095,
+          "parallax_px_p90": 165.17354775182685,
+          "parallax_px_p95": 237.91432880057656,
+          "parallax_px_p99": 258.3867774560318,
+          "parallax_px_max": 281.5268288547879,
+          "parallax_px_mean": 35.519356688694714,
+          "parallax_px_p10": 1.209711072655233,
+          "parallax_px_p25": 3.4362280462783517,
+          "parallax_px_p75": 17.84675135164673,
+          "parallax_width_median": 0.014274798149738907,
+          "theoretical_border_exposure_anchor_plane": 0.018750000000000044
+        },
+        "-4.0": {
+          "C": [
+            -0.46057024190758744,
+            0.0,
+            0.01608346725241368
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.4608509798727492,
+          "camera_C": [
+            -0.46057024190758744,
+            0.0,
+            0.01608346725241368
+          ],
+          "in_target_points": 359622,
+          "parallax_px_median": 8.225140309181086,
+          "parallax_px_p90": 167.28808023635727,
+          "parallax_px_p95": 258.8448218204582,
+          "parallax_px_p99": 300.18300347158976,
+          "parallax_px_max": 302.8021482177219,
+          "parallax_px_mean": 38.70448245427675,
+          "parallax_px_p10": 1.1853353050250262,
+          "parallax_px_p25": 3.5276039149411034,
+          "parallax_px_p75": 18.280237030702665,
+          "parallax_width_median": 0.015231741313298307,
+          "theoretical_border_exposure_anchor_plane": 0.018750000000000044
+        }
+      },
+      "b02_r0_stats": {
+        "0.0": {
+          "uncovered_fraction": 0.0,
+          "hole_border_fraction_of_image": 0.0,
+          "hole_small_fraction_of_image": 0.0,
+          "hole_large_fraction_of_image": 0.0,
+          "conflict_fraction_of_covered": 0.0
+        },
+        "1.0": {
+          "uncovered_fraction": 0.11922582304526749,
+          "hole_border_fraction_of_image": 0.05015432098765432,
+          "hole_small_fraction_of_image": 0.01540380658436214,
+          "hole_large_fraction_of_image": 0.05366769547325103,
+          "conflict_fraction_of_covered": 0.06792623632992159
+        },
+        "-1.0": {
+          "uncovered_fraction": 0.1237962962962963,
+          "hole_border_fraction_of_image": 0.046368312757201643,
+          "hole_small_fraction_of_image": 0.015282921810699589,
+          "hole_large_fraction_of_image": 0.06214506172839506,
+          "conflict_fraction_of_covered": 0.07475313208167483
+        },
+        "2.0": {
+          "uncovered_fraction": 0.1720190329218107,
+          "hole_border_fraction_of_image": 0.10103909465020576,
+          "hole_small_fraction_of_image": 0.022430555555555554,
+          "hole_large_fraction_of_image": 0.04854938271604938,
+          "conflict_fraction_of_covered": 0.09034260171036813
+        },
+        "-2.0": {
+          "uncovered_fraction": 0.18166666666666667,
+          "hole_border_fraction_of_image": 0.08256944444444445,
+          "hole_small_fraction_of_image": 0.020833333333333332,
+          "hole_large_fraction_of_image": 0.07826388888888888,
+          "conflict_fraction_of_covered": 0.10705664931734178
+        },
+        "4.0": {
+          "uncovered_fraction": 0.24114454732510288,
+          "hole_border_fraction_of_image": 0.1584130658436214,
+          "hole_small_fraction_of_image": 0.034578189300411524,
+          "hole_large_fraction_of_image": 0.04815329218106996,
+          "conflict_fraction_of_covered": 0.08981063777144349
+        },
+        "-4.0": {
+          "uncovered_fraction": 0.2376929012345679,
+          "hole_border_fraction_of_image": 0.19547325102880658,
+          "hole_small_fraction_of_image": 0.025041152263374486,
+          "hole_large_fraction_of_image": 0.017178497942386833,
+          "conflict_fraction_of_covered": 0.10214417058892994
+        }
+      }
+    },
+    "06": {
+      "sample": "06_architecture_blue_sky",
+      "input_width": 2944,
+      "input_height": 3924,
+      "work_width": 540,
+      "work_height": 720,
+      "geometry": {
+        "width": 540,
+        "height": 720,
+        "vfov_deg": 50.0,
+        "hfov_deg": 38.55260281805282,
+        "fx": 772.0224913834411,
+        "fy": 772.0224913834411,
+        "cx": 270.0,
+        "cy": 360.0
+      },
+      "depth_map": {
+        "p1": 0.0,
+        "p99": 4.5413488864898675,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "anchor_depth": 10.0,
+      "depth_stats": {
+        "z_min": 1.0,
+        "z_max": 10.0,
+        "z_mean": 6.291147708892822,
+        "z_median": 10.0,
+        "z_p1": 1.0000944137573242,
+        "z_p5": 1.27174711227417,
+        "z_p10": 1.4998327493667603,
+        "z_p25": 1.8096588850021362,
+        "z_p50": 10.0,
+        "z_p75": 10.0,
+        "z_p90": 10.0,
+        "z_p95": 10.0,
+        "z_p99": 10.0
+      },
+      "views": {
+        "0.0": {
+          "C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "R_c2w": [
+            [
+              1.0,
+              0.0,
+              -0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "camera_translation_units": 0.0,
+          "camera_C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "in_target_points": 388800,
+          "parallax_px_median": 0.0,
+          "parallax_px_p90": 0.0,
+          "parallax_px_p95": 2.842170943040401e-14,
+          "parallax_px_p99": 5.684341886080802e-14,
+          "parallax_px_max": 5.684341886080802e-14,
+          "parallax_px_mean": 2.933108717040973e-15,
+          "parallax_px_p10": 0.0,
+          "parallax_px_p25": 0.0,
+          "parallax_px_p75": 0.0,
+          "parallax_width_median": 0.0,
+          "theoretical_border_exposure_anchor_plane": 0.0
+        },
+        "1.0": {
+          "C": [
+            0.17452406437283513,
+            0.0,
+            0.0015230484360873042
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              -0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.17453070996747871,
+          "camera_C": [
+            0.17452406437283513,
+            0.0,
+            0.0015230484360873042
+          ],
+          "in_target_points": 363604,
+          "parallax_px_median": 1.3259886138752393,
+          "parallax_px_p90": 73.9267411975319,
+          "parallax_px_p95": 87.67116800557588,
+          "parallax_px_p99": 109.59891732524494,
+          "parallax_px_max": 120.09853829258884,
+          "parallax_px_mean": 25.836963444794907,
+          "parallax_px_p10": 0.04583863692829482,
+          "parallax_px_p25": 0.345657164804436,
+          "parallax_px_p75": 56.83425219951529,
+          "parallax_width_median": 0.002455534470139332,
+          "theoretical_border_exposure_anchor_plane": 0.005200617283950604
+        },
+        "-1.0": {
+          "C": [
+            -0.17452406437283513,
+            0.0,
+            0.0015230484360873042
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.17453070996747871,
+          "camera_C": [
+            -0.17452406437283513,
+            0.0,
+            0.0015230484360873042
+          ],
+          "in_target_points": 376123,
+          "parallax_px_median": 1.4108755942610571,
+          "parallax_px_p90": 74.87701699195698,
+          "parallax_px_p95": 92.73686605890911,
+          "parallax_px_p99": 120.93662399211499,
+          "parallax_px_max": 121.2575016085321,
+          "parallax_px_mean": 27.908662079666822,
+          "parallax_px_p10": 0.05149146741126742,
+          "parallax_px_p25": 0.3741043977802292,
+          "parallax_px_p75": 59.07170815866206,
+          "parallax_width_median": 0.0026127325819649207,
+          "theoretical_border_exposure_anchor_plane": 0.005200617283950604
+        },
+        "2.0": {
+          "C": [
+            0.3489949670250097,
+            0.0,
+            0.006091729809042379
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              -0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.34904812874567026,
+          "camera_C": [
+            0.3489949670250097,
+            0.0,
+            0.006091729809042379
+          ],
+          "in_target_points": 341905,
+          "parallax_px_median": 2.3890698332401143,
+          "parallax_px_p90": 141.89822713230834,
+          "parallax_px_p95": 163.62181034273982,
+          "parallax_px_p99": 205.6118153736443,
+          "parallax_px_max": 235.67247926101965,
+          "parallax_px_mean": 45.68093855535788,
+          "parallax_px_p10": 0.07846967400575977,
+          "parallax_px_p25": 0.6057287646682994,
+          "parallax_px_p75": 101.55382272455807,
+          "parallax_width_median": 0.0044242033948891,
+          "theoretical_border_exposure_anchor_plane": 0.00851851851851848
+        },
+        "-2.0": {
+          "C": [
+            -0.3489949670250097,
+            0.0,
+            0.006091729809042379
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.34904812874567026,
+          "camera_C": [
+            -0.3489949670250097,
+            0.0,
+            0.006091729809042379
+          ],
+          "in_target_points": 361988,
+          "parallax_px_median": 2.644233080745323,
+          "parallax_px_p90": 146.91181446903028,
+          "parallax_px_p95": 175.63507256380464,
+          "parallax_px_p99": 242.67579617785583,
+          "parallax_px_max": 242.76849903595945,
+          "parallax_px_mean": 53.05751677198328,
+          "parallax_px_p10": 0.09442527197984418,
+          "parallax_px_p25": 0.6944570330401234,
+          "parallax_px_p75": 116.8912643378534,
+          "parallax_width_median": 0.004896727927306154,
+          "theoretical_border_exposure_anchor_plane": 0.00851851851851848
+        },
+        "4.0": {
+          "C": [
+            0.697564737441253,
+            0.0,
+            0.024359497401758023
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              -0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.6979899340500195,
+          "camera_C": [
+            0.697564737441253,
+            0.0,
+            0.024359497401758023
+          ],
+          "in_target_points": 293799,
+          "parallax_px_median": 3.7066063348711396,
+          "parallax_px_p90": 239.4598114298708,
+          "parallax_px_p95": 277.3817271581407,
+          "parallax_px_p99": 339.6210470671563,
+          "parallax_px_max": 413.3393957228313,
+          "parallax_px_mean": 61.12233344888084,
+          "parallax_px_p10": 0.10034733210613922,
+          "parallax_px_p25": 0.8248090682003522,
+          "parallax_px_p75": 80.56796392303528,
+          "parallax_width_median": 0.006864085805316925,
+          "theoretical_border_exposure_anchor_plane": 0.018750000000000044
+        },
+        "-4.0": {
+          "C": [
+            -0.697564737441253,
+            0.0,
+            0.024359497401758023
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.6979899340500195,
+          "camera_C": [
+            -0.697564737441253,
+            0.0,
+            0.024359497401758023
+          ],
+          "in_target_points": 307043,
+          "parallax_px_median": 3.9724968175873983,
+          "parallax_px_p90": 268.6417364722494,
+          "parallax_px_p95": 291.9779399681806,
+          "parallax_px_p99": 346.1173041880534,
+          "parallax_px_max": 484.96453886247195,
+          "parallax_px_mean": 75.21622125481915,
+          "parallax_px_p10": 0.1276990486858267,
+          "parallax_px_p25": 1.0283140461925768,
+          "parallax_px_p75": 170.93911322260305,
+          "parallax_width_median": 0.007356475588124811,
+          "theoretical_border_exposure_anchor_plane": 0.018750000000000044
+        }
+      },
+      "b02_r0_stats": {
+        "0.0": {
+          "uncovered_fraction": 0.0,
+          "hole_border_fraction_of_image": 0.0,
+          "hole_small_fraction_of_image": 0.0,
+          "hole_large_fraction_of_image": 0.0,
+          "conflict_fraction_of_covered": 0.0
+        },
+        "1.0": {
+          "uncovered_fraction": 0.15722993827160495,
+          "hole_border_fraction_of_image": 0.06088220164609053,
+          "hole_small_fraction_of_image": 0.014416152263374485,
+          "hole_large_fraction_of_image": 0.08193158436213992,
+          "conflict_fraction_of_covered": 0.034235768412635925
+        },
+        "-1.0": {
+          "uncovered_fraction": 0.14870627572016462,
+          "hole_border_fraction_of_image": 0.07042438271604938,
+          "hole_small_fraction_of_image": 0.012605452674897119,
+          "hole_large_fraction_of_image": 0.06567644032921811,
+          "conflict_fraction_of_covered": 0.05594849282289423
+        },
+        "2.0": {
+          "uncovered_fraction": 0.23812242798353908,
+          "hole_border_fraction_of_image": 0.12420524691358024,
+          "hole_small_fraction_of_image": 0.019529320987654322,
+          "hole_large_fraction_of_image": 0.09438786008230453,
+          "conflict_fraction_of_covered": 0.04590875638887576
+        },
+        "-2.0": {
+          "uncovered_fraction": 0.22465534979423868,
+          "hole_border_fraction_of_image": 0.13136831275720165,
+          "hole_small_fraction_of_image": 0.014182098765432099,
+          "hole_large_fraction_of_image": 0.07910493827160493,
+          "conflict_fraction_of_covered": 0.07656889608364792
+        },
+        "4.0": {
+          "uncovered_fraction": 0.35612139917695473,
+          "hole_border_fraction_of_image": 0.32431069958847736,
+          "hole_small_fraction_of_image": 0.018508230452674898,
+          "hole_large_fraction_of_image": 0.013302469135802469,
+          "conflict_fraction_of_covered": 0.053910681473196456
+        },
+        "-4.0": {
+          "uncovered_fraction": 0.35051697530864195,
+          "hole_border_fraction_of_image": 0.30770576131687244,
+          "hole_small_fraction_of_image": 0.010643004115226338,
+          "hole_large_fraction_of_image": 0.03216820987654321,
+          "conflict_fraction_of_covered": 0.08916952783750925
+        }
+      }
+    },
+    "19": {
+      "sample": "19_flash_facecream_portrait",
+      "input_width": 1024,
+      "input_height": 1364,
+      "work_width": 542,
+      "work_height": 720,
+      "geometry": {
+        "width": 542,
+        "height": 720,
+        "vfov_deg": 50.0,
+        "hfov_deg": 38.68480352324439,
+        "fx": 772.0224913834411,
+        "fy": 772.0224913834411,
+        "cx": 271.0,
+        "cy": 360.0
+      },
+      "depth_map": {
+        "p1": 0.0,
+        "p99": 7.787223935127256,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "anchor_depth": 2.3956456184387207,
+      "depth_stats": {
+        "z_min": 1.0,
+        "z_max": 10.0,
+        "z_mean": 3.3341100215911865,
+        "z_median": 2.3217077255249023,
+        "z_p1": 1.0,
+        "z_p5": 1.174003005027771,
+        "z_p10": 1.4944480657577515,
+        "z_p25": 2.0027265548706055,
+        "z_p50": 2.3217077255249023,
+        "z_p75": 3.4455080032348633,
+        "z_p90": 7.122960567474365,
+        "z_p95": 9.210453033447266,
+        "z_p99": 10.0
+      },
+      "views": {
+        "0.0": {
+          "C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "R_c2w": [
+            [
+              1.0,
+              0.0,
+              -0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "camera_translation_units": 0.0,
+          "camera_C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "in_target_points": 390240,
+          "parallax_px_median": 0.0,
+          "parallax_px_p90": 0.0,
+          "parallax_px_p95": 2.842170943040401e-14,
+          "parallax_px_p99": 5.684341886080802e-14,
+          "parallax_px_max": 5.684341886080802e-14,
+          "parallax_px_mean": 2.29731954838877e-15,
+          "parallax_px_p10": 0.0,
+          "parallax_px_p25": 0.0,
+          "parallax_px_p75": 0.0,
+          "parallax_width_median": 0.0,
+          "theoretical_border_exposure_anchor_plane": 0.0
+        },
+        "1.0": {
+          "C": [
+            0.04180978101268997,
+            0.0,
+            0.0003648684312582496
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              -0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.04181137306165895,
+          "camera_C": [
+            0.04180978101268997,
+            0.0,
+            0.0003648684312582496
+          ],
+          "in_target_points": 383220,
+          "parallax_px_median": 4.073676254750282,
+          "parallax_px_p90": 11.090753429194763,
+          "parallax_px_p95": 13.200100967503287,
+          "parallax_px_p99": 16.708208623539456,
+          "parallax_px_max": 18.201661202172232,
+          "parallax_px_mean": 5.009636516395674,
+          "parallax_px_p10": 0.7673694384128738,
+          "parallax_px_p25": 1.6591858339565562,
+          "parallax_px_p75": 7.201947416419721,
+          "parallax_width_median": 0.007516007850092771,
+          "theoretical_border_exposure_anchor_plane": 0.005191676916769139
+        },
+        "-1.0": {
+          "C": [
+            -0.04180978101268997,
+            0.0,
+            0.0003648684312582496
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.04181137306165895,
+          "camera_C": [
+            -0.04180978101268997,
+            0.0,
+            0.0003648684312582496
+          ],
+          "in_target_points": 385659,
+          "parallax_px_median": 4.069641127816993,
+          "parallax_px_p90": 11.065004329109456,
+          "parallax_px_p95": 13.530725836172877,
+          "parallax_px_p99": 17.397255506994583,
+          "parallax_px_max": 18.429835029804707,
+          "parallax_px_mean": 5.108780232245512,
+          "parallax_px_p10": 0.7649106701244932,
+          "parallax_px_p25": 1.6606824902245734,
+          "parallax_px_p75": 7.250083973228342,
+          "parallax_width_median": 0.007508562966452017,
+          "theoretical_border_exposure_anchor_plane": 0.005191676916769139
+        },
+        "2.0": {
+          "C": [
+            0.08360682636106302,
+            0.0,
+            0.001459362582574492
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              -0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.08361956202537993,
+          "camera_C": [
+            0.08360682636106302,
+            0.0,
+            0.001459362582574492
+          ],
+          "in_target_points": 376208,
+          "parallax_px_median": 8.106310284236983,
+          "parallax_px_p90": 22.169645271155012,
+          "parallax_px_p95": 25.856071162809535,
+          "parallax_px_p99": 30.815019668698504,
+          "parallax_px_max": 36.14901717799319,
+          "parallax_px_mean": 9.789387150538271,
+          "parallax_px_p10": 1.512562255492134,
+          "parallax_px_p25": 3.2768077807955507,
+          "parallax_px_p75": 14.30861437148922,
+          "parallax_width_median": 0.014956292037337606,
+          "theoretical_border_exposure_anchor_plane": 0.00850758507585081
+        },
+        "-2.0": {
+          "C": [
+            -0.08360682636106302,
+            0.0,
+            0.001459362582574492
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.08361956202537993,
+          "camera_C": [
+            -0.08360682636106302,
+            0.0,
+            0.001459362582574492
+          ],
+          "in_target_points": 381216,
+          "parallax_px_median": 8.083953643780319,
+          "parallax_px_p90": 22.054568133713587,
+          "parallax_px_p95": 27.233632539396318,
+          "parallax_px_p99": 35.089471966721135,
+          "parallax_px_max": 37.060671936804965,
+          "parallax_px_mean": 10.196764642413132,
+          "parallax_px_p10": 1.5044557629211255,
+          "parallax_px_p25": 3.2829351615772,
+          "parallax_px_p75": 14.51590869935616,
+          "parallax_width_median": 0.014915043623210921,
+          "theoretical_border_exposure_anchor_plane": 0.00850758507585081
+        },
+        "4.0": {
+          "C": [
+            0.16711179068284945,
+            0.0,
+            0.005835672321789101
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              -0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.16721365272212607,
+          "camera_C": [
+            0.16711179068284945,
+            0.0,
+            0.005835672321789101
+          ],
+          "in_target_points": 362633,
+          "parallax_px_median": 15.907684488572244,
+          "parallax_px_p90": 43.70996297556968,
+          "parallax_px_p95": 48.40259485917705,
+          "parallax_px_p99": 59.64438914241509,
+          "parallax_px_max": 71.18209369873881,
+          "parallax_px_mean": 18.642889431437847,
+          "parallax_px_p10": 2.935017661170298,
+          "parallax_px_p25": 6.3837966494106695,
+          "parallax_px_p75": 28.024943548011464,
+          "parallax_width_median": 0.029349971381129603,
+          "theoretical_border_exposure_anchor_plane": 0.01872693726937269
+        },
+        "-4.0": {
+          "C": [
+            -0.16711179068284945,
+            0.0,
+            0.005835672321789101
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.16721365272212607,
+          "camera_C": [
+            -0.16711179068284945,
+            0.0,
+            0.005835672321789101
+          ],
+          "in_target_points": 372723,
+          "parallax_px_median": 15.903563873668531,
+          "parallax_px_p90": 43.82765802950424,
+          "parallax_px_p95": 55.1242815735987,
+          "parallax_px_p99": 70.21408608705507,
+          "parallax_px_max": 74.78373832403804,
+          "parallax_px_mean": 20.320694156396907,
+          "parallax_px_p10": 2.895036379006274,
+          "parallax_px_p25": 6.4344471691048,
+          "parallax_px_p75": 29.119854168094918,
+          "parallax_width_median": 0.029342368770606145,
+          "theoretical_border_exposure_anchor_plane": 0.01872693726937269
+        }
+      },
+      "b02_r0_stats": {
+        "0.0": {
+          "uncovered_fraction": 0.0,
+          "hole_border_fraction_of_image": 0.0,
+          "hole_small_fraction_of_image": 0.0,
+          "hole_large_fraction_of_image": 0.0,
+          "conflict_fraction_of_covered": 0.0
+        },
+        "1.0": {
+          "uncovered_fraction": 0.042911522633744856,
+          "hole_border_fraction_of_image": 0.015334362139917696,
+          "hole_small_fraction_of_image": 0.007579732510288066,
+          "hole_large_fraction_of_image": 0.019997427983539096,
+          "conflict_fraction_of_covered": 0.009128873792043342
+        },
+        "-1.0": {
+          "uncovered_fraction": 0.04274434156378601,
+          "hole_border_fraction_of_image": 0.018621399176954732,
+          "hole_small_fraction_of_image": 0.009261831275720165,
+          "hole_large_fraction_of_image": 0.014861111111111111,
+          "conflict_fraction_of_covered": 0.017077712188424448
+        },
+        "2.0": {
+          "uncovered_fraction": 0.08446244855967078,
+          "hole_border_fraction_of_image": 0.04349794238683127,
+          "hole_small_fraction_of_image": 0.012554012345679013,
+          "hole_large_fraction_of_image": 0.028410493827160495,
+          "conflict_fraction_of_covered": 0.020535957590859674
+        },
+        "-2.0": {
+          "uncovered_fraction": 0.0840354938271605,
+          "hole_border_fraction_of_image": 0.038428497942386834,
+          "hole_small_fraction_of_image": 0.015288065843621398,
+          "hole_large_fraction_of_image": 0.030318930041152263,
+          "conflict_fraction_of_covered": 0.037582098521033225
+        },
+        "4.0": {
+          "uncovered_fraction": 0.16083590534979425,
+          "hole_border_fraction_of_image": 0.11991769547325103,
+          "hole_small_fraction_of_image": 0.019930555555555556,
+          "hole_large_fraction_of_image": 0.020987654320987655,
+          "conflict_fraction_of_covered": 0.04475169109962086
+        },
+        "-4.0": {
+          "uncovered_fraction": 0.15925925925925927,
+          "hole_border_fraction_of_image": 0.07674639917695474,
+          "hole_small_fraction_of_image": 0.025380658436213992,
+          "hole_large_fraction_of_image": 0.057132201646090536,
+          "conflict_fraction_of_covered": 0.0813570729319628
+        }
+      }
+    },
+    "20": {
+      "sample": "20_flash_dorm_portrait",
+      "input_width": 1024,
+      "input_height": 1364,
+      "work_width": 542,
+      "work_height": 720,
+      "geometry": {
+        "width": 542,
+        "height": 720,
+        "vfov_deg": 50.0,
+        "hfov_deg": 38.68480352324439,
+        "fx": 772.0224913834411,
+        "fy": 772.0224913834411,
+        "cx": 271.0,
+        "cy": 360.0
+      },
+      "depth_map": {
+        "p1": 0.6998591244220733,
+        "p99": 5.130299520492553,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "anchor_depth": 2.075861930847168,
+      "depth_stats": {
+        "z_min": 1.0,
+        "z_max": 10.0,
+        "z_mean": 3.505439281463623,
+        "z_median": 2.291994571685791,
+        "z_p1": 1.000242829322815,
+        "z_p5": 1.1032215356826782,
+        "z_p10": 1.23482346534729,
+        "z_p25": 1.842079520225525,
+        "z_p50": 2.291994571685791,
+        "z_p75": 4.82616662979126,
+        "z_p90": 6.957021713256836,
+        "z_p95": 8.230052947998047,
+        "z_p99": 9.996949195861816
+      },
+      "views": {
+        "0.0": {
+          "C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "R_c2w": [
+            [
+              1.0,
+              0.0,
+              -0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "camera_translation_units": 0.0,
+          "camera_C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "in_target_points": 390240,
+          "parallax_px_median": 0.0,
+          "parallax_px_p90": 0.0,
+          "parallax_px_p95": 2.842170943040401e-14,
+          "parallax_px_p99": 5.684341886080802e-14,
+          "parallax_px_max": 5.684341886080802e-14,
+          "parallax_px_mean": 2.562425694162321e-15,
+          "parallax_px_p10": 0.0,
+          "parallax_px_p25": 0.0,
+          "parallax_px_p75": 0.0,
+          "parallax_width_median": 0.0,
+          "theoretical_border_exposure_anchor_plane": 0.0
+        },
+        "1.0": {
+          "C": [
+            0.036228786124828896,
+            0.0,
+            0.0003161638267309951
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              -0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.03623016565852174,
+          "camera_C": [
+            0.036228786124828896,
+            0.0,
+            0.0003161638267309951
+          ],
+          "in_target_points": 385489,
+          "parallax_px_median": 6.7938463087742775,
+          "parallax_px_p90": 10.864488921341353,
+          "parallax_px_p95": 11.56787170439993,
+          "parallax_px_p99": 14.337174973859192,
+          "parallax_px_max": 14.497995517179163,
+          "parallax_px_mean": 6.10154527846916,
+          "parallax_px_p10": 0.8702501874309121,
+          "parallax_px_p25": 1.9960069952322215,
+          "parallax_px_p75": 9.520529567868323,
+          "parallax_width_median": 0.012534771787406416,
+          "theoretical_border_exposure_anchor_plane": 0.005191676916769139
+        },
+        "-1.0": {
+          "C": [
+            -0.036228786124828896,
+            0.0,
+            0.0003161638267309951
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.03623016565852174,
+          "camera_C": [
+            -0.036228786124828896,
+            0.0,
+            0.0003161638267309951
+          ],
+          "in_target_points": 385973,
+          "parallax_px_median": 6.834436487919447,
+          "parallax_px_p90": 10.792232488583295,
+          "parallax_px_p95": 11.462083877281689,
+          "parallax_px_p99": 14.23731783258879,
+          "parallax_px_max": 14.495851739090199,
+          "parallax_px_mean": 6.095121543423366,
+          "parallax_px_p10": 0.843683165869527,
+          "parallax_px_p25": 1.9721428486674881,
+          "parallax_px_p75": 9.526035649949733,
+          "parallax_width_median": 0.01260966141682555,
+          "theoretical_border_exposure_anchor_plane": 0.005191676916769139
+        },
+        "2.0": {
+          "C": [
+            0.07244653661044803,
+            0.0,
+            0.0012645590003597961
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              -0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.07245757224965779,
+          "camera_C": [
+            0.07244653661044803,
+            0.0,
+            0.0012645590003597961
+          ],
+          "in_target_points": 380238,
+          "parallax_px_median": 13.498626104422272,
+          "parallax_px_p90": 21.827764365038465,
+          "parallax_px_p95": 23.270081295797468,
+          "parallax_px_p99": 28.78242186443424,
+          "parallax_px_max": 29.00484026978262,
+          "parallax_px_mean": 12.18006504653381,
+          "parallax_px_p10": 1.7587749897484257,
+          "parallax_px_p25": 3.988556298948609,
+          "parallax_px_p75": 19.037109030856072,
+          "parallax_width_median": 0.024905214214801238,
+          "theoretical_border_exposure_anchor_plane": 0.00850758507585081
+        },
+        "-2.0": {
+          "C": [
+            -0.07244653661044803,
+            0.0,
+            0.0012645590003597961
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.07245757224965779,
+          "camera_C": [
+            -0.07244653661044803,
+            0.0,
+            0.0012645590003597961
+          ],
+          "in_target_points": 381746,
+          "parallax_px_median": 13.659487396732061,
+          "parallax_px_p90": 21.5500726260249,
+          "parallax_px_p95": 22.83923965415775,
+          "parallax_px_p99": 28.38900599188321,
+          "parallax_px_max": 28.978837062257412,
+          "parallax_px_mean": 12.166177065185403,
+          "parallax_px_p10": 1.6470304181545998,
+          "parallax_px_p25": 3.8987973614650357,
+          "parallax_px_p75": 19.079702372679954,
+          "parallax_width_median": 0.02520200626703332,
+          "theoretical_border_exposure_anchor_plane": 0.00850758507585081
+        },
+        "4.0": {
+          "C": [
+            0.1448048082755697,
+            0.0,
+            0.005056695331087998
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              -0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.1448930732208961,
+          "camera_C": [
+            0.1448048082755697,
+            0.0,
+            0.005056695331087998
+          ],
+          "in_target_points": 369119,
+          "parallax_px_median": 26.495226648704204,
+          "parallax_px_p90": 43.89596065694154,
+          "parallax_px_p95": 47.076075886128756,
+          "parallax_px_p99": 57.80273187917106,
+          "parallax_px_max": 58.08056408483924,
+          "parallax_px_mean": 24.119215890796546,
+          "parallax_px_p10": 3.5621962985845244,
+          "parallax_px_p25": 7.920243119297012,
+          "parallax_px_p75": 37.724593931614635,
+          "parallax_width_median": 0.04888418200867934,
+          "theoretical_border_exposure_anchor_plane": 0.01872693726937269
+        },
+        "-4.0": {
+          "C": [
+            -0.1448048082755697,
+            0.0,
+            0.005056695331087998
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.1448930732208961,
+          "camera_C": [
+            -0.1448048082755697,
+            0.0,
+            0.005056695331087998
+          ],
+          "in_target_points": 374376,
+          "parallax_px_median": 27.30006348281192,
+          "parallax_px_p90": 42.91694083372229,
+          "parallax_px_p95": 45.294177961801566,
+          "parallax_px_p99": 56.388483911937726,
+          "parallax_px_max": 57.831879412593594,
+          "parallax_px_mean": 24.24012079044051,
+          "parallax_px_p10": 3.12847096907592,
+          "parallax_px_p25": 7.658841432745767,
+          "parallax_px_p75": 38.28505251530754,
+          "parallax_width_median": 0.05036912081699617,
+          "theoretical_border_exposure_anchor_plane": 0.01872693726937269
+        }
+      },
+      "b02_r0_stats": {
+        "0.0": {
+          "uncovered_fraction": 0.0,
+          "hole_border_fraction_of_image": 0.0,
+          "hole_small_fraction_of_image": 0.0,
+          "hole_large_fraction_of_image": 0.0,
+          "conflict_fraction_of_covered": 0.0
+        },
+        "1.0": {
+          "uncovered_fraction": 0.06266460905349794,
+          "hole_border_fraction_of_image": 0.02444701646090535,
+          "hole_small_fraction_of_image": 0.011412037037037037,
+          "hole_large_fraction_of_image": 0.026805555555555555,
+          "conflict_fraction_of_covered": 0.0304305831476583
+        },
+        "-1.0": {
+          "uncovered_fraction": 0.061844135802469134,
+          "hole_border_fraction_of_image": 0.01739969135802469,
+          "hole_small_fraction_of_image": 0.011255144032921811,
+          "hole_large_fraction_of_image": 0.03318930041152263,
+          "conflict_fraction_of_covered": 0.030192869186166055
+        },
+        "2.0": {
+          "uncovered_fraction": 0.11762860082304527,
+          "hole_border_fraction_of_image": 0.05030864197530864,
+          "hole_small_fraction_of_image": 0.0189429012345679,
+          "hole_large_fraction_of_image": 0.048377057613168725,
+          "conflict_fraction_of_covered": 0.05859513912774801
+        },
+        "-2.0": {
+          "uncovered_fraction": 0.1149022633744856,
+          "hole_border_fraction_of_image": 0.041448045267489714,
+          "hole_small_fraction_of_image": 0.018886316872427984,
+          "hole_large_fraction_of_image": 0.0545679012345679,
+          "conflict_fraction_of_covered": 0.05688904645391513
+        },
+        "4.0": {
+          "uncovered_fraction": 0.21420524691358026,
+          "hole_border_fraction_of_image": 0.11165123456790123,
+          "hole_small_fraction_of_image": 0.02896604938271605,
+          "hole_large_fraction_of_image": 0.07358796296296297,
+          "conflict_fraction_of_covered": 0.1175777452645843
+        },
+        "-4.0": {
+          "uncovered_fraction": 0.20623713991769546,
+          "hole_border_fraction_of_image": 0.07715534979423869,
+          "hole_small_fraction_of_image": 0.02880144032921811,
+          "hole_large_fraction_of_image": 0.10028034979423868,
+          "conflict_fraction_of_covered": 0.106271568135055
+        }
+      }
+    },
+    "09": {
+      "sample": "09_christmas_room",
+      "input_width": 4096,
+      "input_height": 3512,
+      "work_width": 840,
+      "work_height": 720,
+      "geometry": {
+        "width": 840,
+        "height": 720,
+        "vfov_deg": 50.0,
+        "hfov_deg": 57.09464519092596,
+        "fx": 772.0224913834411,
+        "fy": 772.0224913834411,
+        "cx": 420.0,
+        "cy": 360.0
+      },
+      "depth_map": {
+        "p1": 0.5241086494922638,
+        "p99": 7.813804812431337,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "anchor_depth": 4.008079528808594,
+      "depth_stats": {
+        "z_min": 1.0,
+        "z_max": 10.0,
+        "z_mean": 3.980576276779175,
+        "z_median": 2.5796756744384766,
+        "z_p1": 1.0000017881393433,
+        "z_p5": 1.0330957174301147,
+        "z_p10": 1.0660032033920288,
+        "z_p25": 1.7746092081069946,
+        "z_p50": 2.5796756744384766,
+        "z_p75": 6.792138576507568,
+        "z_p90": 8.668572425842285,
+        "z_p95": 9.222552299499512,
+        "z_p99": 10.0
+      },
+      "views": {
+        "0.0": {
+          "C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "R_c2w": [
+            [
+              1.0,
+              0.0,
+              -0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "camera_translation_units": 0.0,
+          "camera_C": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "in_target_points": 604800,
+          "parallax_px_median": 0.0,
+          "parallax_px_p90": 0.0,
+          "parallax_px_p95": 2.842170943040401e-14,
+          "parallax_px_p99": 5.684341886080802e-14,
+          "parallax_px_max": 1.1368683772161603e-13,
+          "parallax_px_mean": 3.2363059909782288e-15,
+          "parallax_px_p10": 0.0,
+          "parallax_px_p25": 0.0,
+          "parallax_px_p75": 0.0,
+          "parallax_width_median": 0.0,
+          "theoretical_border_exposure_anchor_plane": 0.0
+        },
+        "1.0": {
+          "C": [
+            0.06995063296972337,
+            0.0,
+            0.0006104499258065468
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              -0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.06995329657690813,
+          "camera_C": [
+            0.06995063296972337,
+            0.0,
+            0.0006104499258065468
+          ],
+          "in_target_points": 600042,
+          "parallax_px_median": 9.234230133274494,
+          "parallax_px_p90": 35.67882011189549,
+          "parallax_px_p95": 37.56882489973366,
+          "parallax_px_p99": 39.12732613545504,
+          "parallax_px_max": 40.044921737695745,
+          "parallax_px_mean": 12.522954098653912,
+          "parallax_px_p10": 1.5862478324783555,
+          "parallax_px_p25": 6.319160461795676,
+          "parallax_px_p75": 14.82752623572867,
+          "parallax_width_median": 0.010993131111041063,
+          "theoretical_border_exposure_anchor_plane": 0.007063492063492105
+        },
+        "-1.0": {
+          "C": [
+            -0.06995063296972337,
+            0.0,
+            0.0006104499258065468
+          ],
+          "R_c2w": [
+            [
+              0.9998476951563913,
+              0.0,
+              0.01745240643728351
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.01745240643728351,
+              0.0,
+              0.9998476951563913
+            ]
+          ],
+          "camera_translation_units": 0.06995329657690813,
+          "camera_C": [
+            -0.06995063296972337,
+            0.0,
+            0.0006104499258065468
+          ],
+          "in_target_points": 586021,
+          "parallax_px_median": 9.212242424975216,
+          "parallax_px_p90": 35.893033489277116,
+          "parallax_px_p95": 37.46450895010284,
+          "parallax_px_p99": 38.8056018258671,
+          "parallax_px_max": 39.53015843513742,
+          "parallax_px_mean": 12.392638293265065,
+          "parallax_px_p10": 1.5077375067160688,
+          "parallax_px_p25": 6.206678841759185,
+          "parallax_px_p75": 14.544813628474117,
+          "parallax_width_median": 0.010966955267827637,
+          "theoretical_border_exposure_anchor_plane": 0.007063492063492105
+        },
+        "2.0": {
+          "C": [
+            0.13987995829901714,
+            0.0,
+            0.002441613754265584
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              -0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.1399012659394467,
+          "camera_C": [
+            0.13987995829901714,
+            0.0,
+            0.002441613754265584
+          ],
+          "in_target_points": 595426,
+          "parallax_px_median": 18.392960839838977,
+          "parallax_px_p90": 70.61207962004676,
+          "parallax_px_p95": 75.42070065651895,
+          "parallax_px_p99": 78.60197086260926,
+          "parallax_px_max": 80.46515821298988,
+          "parallax_px_mean": 24.865504470663065,
+          "parallax_px_p10": 3.1165437737919177,
+          "parallax_px_p25": 12.611833415260591,
+          "parallax_px_p75": 29.28276613580435,
+          "parallax_width_median": 0.021896381952189257,
+          "theoretical_border_exposure_anchor_plane": 0.014083994708994685
+        },
+        "-2.0": {
+          "C": [
+            -0.13987995829901714,
+            0.0,
+            0.002441613754265584
+          ],
+          "R_c2w": [
+            [
+              0.9993908270190958,
+              0.0,
+              0.03489949670250097
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.03489949670250097,
+              0.0,
+              0.9993908270190958
+            ]
+          ],
+          "camera_translation_units": 0.1399012659394467,
+          "camera_C": [
+            -0.13987995829901714,
+            0.0,
+            0.002441613754265584
+          ],
+          "in_target_points": 568228,
+          "parallax_px_median": 18.27794795836226,
+          "parallax_px_p90": 71.74349541651043,
+          "parallax_px_p95": 74.91999345207702,
+          "parallax_px_p99": 77.33169185229583,
+          "parallax_px_max": 78.80265043566385,
+          "parallax_px_mean": 24.356275048878206,
+          "parallax_px_p10": 2.796802933067773,
+          "parallax_px_p25": 12.184480156869213,
+          "parallax_px_p75": 28.379614659034615,
+          "parallax_width_median": 0.021759461855193167,
+          "theoretical_border_exposure_anchor_plane": 0.014083994708994685
+        },
+        "4.0": {
+          "C": [
+            0.2795894944157028,
+            0.0,
+            0.009763480286805246
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              -0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.27975991659803434,
+          "camera_C": [
+            0.2795894944157028,
+            0.0,
+            0.009763480286805246
+          ],
+          "in_target_points": 586635,
+          "parallax_px_median": 36.4899143075653,
+          "parallax_px_p90": 135.92867679868036,
+          "parallax_px_p95": 151.2611300004685,
+          "parallax_px_p99": 158.59911353682867,
+          "parallax_px_max": 162.12706458309918,
+          "parallax_px_mean": 49.01243006206477,
+          "parallax_px_p10": 5.9909615788744075,
+          "parallax_px_p25": 25.117312687792037,
+          "parallax_px_p75": 58.04714636545907,
+          "parallax_width_median": 0.04344037417567297,
+          "theoretical_border_exposure_anchor_plane": 0.027847222222222245
+        },
+        "-4.0": {
+          "C": [
+            -0.2795894944157028,
+            0.0,
+            0.009763480286805246
+          ],
+          "R_c2w": [
+            [
+              0.9975640502598242,
+              0.0,
+              0.0697564737441253
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              -0.0697564737441253,
+              0.0,
+              0.9975640502598242
+            ]
+          ],
+          "camera_translation_units": 0.27975991659803434,
+          "camera_C": [
+            -0.2795894944157028,
+            0.0,
+            0.009763480286805246
+          ],
+          "in_target_points": 534411,
+          "parallax_px_median": 35.7214152914388,
+          "parallax_px_p90": 142.75663407837146,
+          "parallax_px_p95": 149.84103556351062,
+          "parallax_px_p99": 154.13442173839346,
+          "parallax_px_max": 156.24720815993072,
+          "parallax_px_mean": 46.98590057781969,
+          "parallax_px_p10": 4.7861356047467325,
+          "parallax_px_p25": 23.490218801942916,
+          "parallax_px_p75": 54.21679277487405,
+          "parallax_width_median": 0.042525494394570006,
+          "theoretical_border_exposure_anchor_plane": 0.027847222222222245
+        }
+      },
+      "b02_r0_stats": {
+        "0.0": {
+          "uncovered_fraction": 0.0,
+          "hole_border_fraction_of_image": 0.0,
+          "hole_small_fraction_of_image": 0.0,
+          "hole_large_fraction_of_image": 0.0,
+          "conflict_fraction_of_covered": 0.0
+        },
+        "1.0": {
+          "uncovered_fraction": 0.05236937830687831,
+          "hole_border_fraction_of_image": 0.03224537037037037,
+          "hole_small_fraction_of_image": 0.009422949735449736,
+          "hole_large_fraction_of_image": 0.0107010582010582,
+          "conflict_fraction_of_covered": 0.014495914518073656
+        },
+        "-1.0": {
+          "uncovered_fraction": 0.05193452380952381,
+          "hole_border_fraction_of_image": 0.0085135582010582,
+          "hole_small_fraction_of_image": 0.01583664021164021,
+          "hole_large_fraction_of_image": 0.027584325396825395,
+          "conflict_fraction_of_covered": 0.006972566664922653
+        },
+        "2.0": {
+          "uncovered_fraction": 0.10183531746031746,
+          "hole_border_fraction_of_image": 0.06439814814814815,
+          "hole_small_fraction_of_image": 0.013875661375661376,
+          "hole_large_fraction_of_image": 0.023561507936507936,
+          "conflict_fraction_of_covered": 0.03397949227738812
+        },
+        "-2.0": {
+          "uncovered_fraction": 0.09982969576719576,
+          "hole_border_fraction_of_image": 0.026059854497354498,
+          "hole_small_fraction_of_image": 0.024267526455026455,
+          "hole_large_fraction_of_image": 0.04950231481481481,
+          "conflict_fraction_of_covered": 0.015596328590085282
+        },
+        "4.0": {
+          "uncovered_fraction": 0.19525793650793652,
+          "hole_border_fraction_of_image": 0.12989087301587302,
+          "hole_small_fraction_of_image": 0.01944775132275132,
+          "hole_large_fraction_of_image": 0.04591931216931217,
+          "conflict_fraction_of_covered": 0.07854812331007503
+        },
+        "-4.0": {
+          "uncovered_fraction": 0.18513888888888888,
+          "hole_border_fraction_of_image": 0.05234623015873016,
+          "hole_small_fraction_of_image": 0.03714781746031746,
+          "hole_large_fraction_of_image": 0.09564484126984127,
+          "conflict_fraction_of_covered": 0.032599608788461694
+        }
+      }
+    }
+  },
+  "audit_06": {
+    "anchor_depth": 10.0,
+    "anchor_center_crop_fraction_far_gt_9_99": null,
+    "motion_bands": [
+      {
+        "p_fraction": 0.005,
+        "baseline_x": 0.006170909433540423,
+        "z_near_ref": 1.4998327493667603,
+        "z_far_ref": 10.0,
+        "q_near": 10.0,
+        "q_far": 90.0,
+        "target_relative_displacement_px": 2.7,
+        "theoretical_border_exposure_anchor_plane": 0.0
+      },
+      {
+        "p_fraction": 0.01,
+        "baseline_x": 0.012341818867080846,
+        "z_near_ref": 1.4998327493667603,
+        "z_far_ref": 10.0,
+        "q_near": 10.0,
+        "q_far": 90.0,
+        "target_relative_displacement_px": 5.4,
+        "theoretical_border_exposure_anchor_plane": 0.0018518518518518823
+      },
+      {
+        "p_fraction": 0.02,
+        "baseline_x": 0.02468363773416169,
+        "z_near_ref": 1.4998327493667603,
+        "z_far_ref": 10.0,
+        "q_near": 10.0,
+        "q_far": 90.0,
+        "target_relative_displacement_px": 10.8,
+        "theoretical_border_exposure_anchor_plane": 0.0037037037037036535
+      },
+      {
+        "p_fraction": 0.04,
+        "baseline_x": 0.04936727546832338,
+        "z_near_ref": 1.4998327493667603,
+        "z_far_ref": 10.0,
+        "q_near": 10.0,
+        "q_far": 90.0,
+        "target_relative_displacement_px": 21.6,
+        "theoretical_border_exposure_anchor_plane": 0.007407407407407418
+      },
+      {
+        "p_fraction": 0.06,
+        "baseline_x": 0.07405091320248507,
+        "z_near_ref": 1.4998327493667603,
+        "z_far_ref": 10.0,
+        "q_near": 10.0,
+        "q_far": 90.0,
+        "target_relative_displacement_px": 32.4,
+        "theoretical_border_exposure_anchor_plane": 0.011111111111111072
+      }
+    ],
+    "notes": "Anchor falls in far layer (Z=10): orbit radius=10; 1 deg translates 0.1745 units, 4 deg 0.6976 units. Border exposure grows with translation; 06 uncovered is dominated by border exposure plus internal disocclusion near sky/building step."
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "version": "v1.2.1",
+  "source_commit": "e4bdde3e56f8da27f8e8bc571f947d5a4ffd0852",
+  "assets": [
+    {
+      "path": "sharp-qnn-v1.2.1.apk",
+      "url": "https://github.com/kjckangshifu/ML-Sharp-QNN/releases/download/v1.2.1/app-release.apk",
+      "size": 87225088,
+      "sha256": "f749c7f6a89ad7b71a724e19556c8e96752cc686298b8cecc5960f344a224052"
+    },
+    {
+      "path": "models/w8a16/pe.dlc",
+      "url": "https://huggingface.co/kjcpc/ML-Sharp-QNN/resolve/main/dlc/w8a16/pe.dlc",
+      "size": 305824768,
+      "sha256": "50fb4ef1a32d0f029d85bd454dbe23fe03b7f676f62e3388363a032b0cee78c1"
+    },
+    {
+      "path": "models/w8a16/ie.dlc",
+      "url": "https://huggingface.co/kjcpc/ML-Sharp-QNN/resolve/main/dlc/w8a16/ie.dlc",
+      "size": 305821072,
+      "sha256": "be05aaebfe30d4db18159a78271b101a9933eaec85dd1d4d0f2a1bc3f77c0ba0"
+    },
+    {
+      "path": "models/w8a16/rest_a.dlc",
+      "url": "https://huggingface.co/kjcpc/ML-Sharp-QNN/resolve/main/dlc/w8a16/rest_a.dlc",
+      "size": 33121552,
+      "sha256": "e72588dd912395b3c6bdb8c75794937d2b3541124e750bceb2f4aa0f6c83adb7"
+    },
+    {
+      "path": "models/w8a16/rest_b.dlc",
+      "url": "https://huggingface.co/kjcpc/ML-Sharp-QNN/resolve/main/dlc/w8a16/rest_b.dlc",
+      "size": 6168688,
+      "sha256": "a8d82cd1ff0ff516bcebd2ee291fcbcb7c70c2e636ae6b4679245a350728e395"
+    },
+    {
+      "path": "models/w8a16/rest_c.dlc",
+      "url": "https://huggingface.co/kjcpc/ML-Sharp-QNN/resolve/main/dlc/w8a16/rest_c.dlc",
+      "size": 7699320,
+      "sha256": "6750d204f4ec6945488f7b570cc37d893d2fb30cd94eaa394c9996599d0676c8"
+    }
+  ]
+}

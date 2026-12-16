@@ -1,0 +1,106 @@
+#nrk-controls {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+#nrk-dock {
+    position: absolute;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: calc(108px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+}
+
+#nrk-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+
+#nrk-tools button {
+    pointer-events: auto;
+    touch-action: manipulation;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 16px;
+    background: rgba(16, 16, 20, 0.58);
+    color: #f0f0f0;
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    cursor: pointer;
+}
+
+#nrk-tools button:active {
+    background: rgba(90, 90, 100, 0.72);
+}
+
+#nrk-joystick-base {
+    width: 122px;
+    height: 122px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.30);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 62%, rgba(255, 255, 255, 0.0) 100%);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    pointer-events: auto;
+    touch-action: none;
+}
+
+#nrk-controls.nrk-joy-hidden #nrk-joystick-base {
+    display: none;
+}
+
+#nrk-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 50px;
+    height: 50px;
+    margin-left: -25px;
+    margin-top: -25px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.92), rgba(205, 205, 215, 0.72));
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.30);
+    pointer-events: none;
+    will-change: transform;
+}
+
+#nrk-joystick-base {
+    position: relative;
+}
+
+#nrk-hint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
+    padding: 6px 12px;
+    border-radius: 14px;
+    background: rgba(16, 16, 20, 0.55);
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 11px;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+}
+
+#nrk-hint.show {
+    opacity: 1;
+}

@@ -1,0 +1,77 @@
+{
+  "tests": [
+    {
+      "name": "inputs_unchanged",
+      "status": "PASS",
+      "detail": "6 input images match B-01 manifest; 24 B-01 hashes identical before/after (b02_refine_20261216b)"
+    },
+    {
+      "name": "output_depth_dimensions",
+      "status": "PASS",
+      "detail": "all R0-R5 shape (96,128) float32"
+    },
+    {
+      "name": "no_nan_or_inf",
+      "status": "PASS",
+      "detail": "all R0-R5 finite on synthetic step"
+    },
+    {
+      "name": "depth_direction_preserved",
+      "status": "PASS",
+      "detail": "all R0-R5 corr>0.95 and right side (nearer 1.8) > left side (0.3)"
+    },
+    {
+      "name": "constant_depth_handling",
+      "status": "PASS",
+      "detail": "all R0-R5 preserve constant 1.5 within 1e-3"
+    },
+    {
+      "name": "planar_and_step_synthetic",
+      "status": "PASS",
+      "detail": "planar mean|delta|<0.015; step contrast >0.8*ref (1.50) for all"
+    },
+    {
+      "name": "no_severe_overflow",
+      "status": "PASS",
+      "detail": "large outlier stays finite, no severe overflow, R3-R5 within input range tolerance"
+    },
+    {
+      "name": "center_view_reprojection_consistent",
+      "status": "PASS",
+      "detail": "center PSNR=168.1 dB, uncovered=0, max pixel diff=0"
+    },
+    {
+      "name": "near_parallax_gt_far",
+      "status": "PASS",
+      "detail": "2deg shift near=1.795px > far=0.674px"
+    },
+    {
+      "name": "occlusion_relationship_correct",
+      "status": "PASS",
+      "detail": "z-buffer picks near red point at overlapping pixel; occluded fraction=0.5"
+    },
+    {
+      "name": "hole_mask_correct",
+      "status": "PASS",
+      "detail": "mask consistent; holes=158 = border(140)+small(18)+large(0)"
+    },
+    {
+      "name": "reproducible_results",
+      "status": "PASS",
+      "detail": "R3/R4/R5 bitwise identical across two runs"
+    },
+    {
+      "name": "no_overwrite_existing_runs",
+      "status": "PASS",
+      "detail": "prepare_run_dir refuses existing non-empty directory and preserves content"
+    },
+    {
+      "name": "roi_boxes_valid",
+      "status": "PASS",
+      "detail": "all 12 ROI boxes valid and inside bounds"
+    }
+  ],
+  "passed": 14,
+  "failed": 0,
+  "total": 14
+}

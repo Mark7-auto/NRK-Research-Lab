@@ -1,0 +1,20 @@
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -91,5 +91,5 @@
+     <string name="models_compile_all_btn">Compile All</string>
+     <string name="models_compile_all_progress">Compiling %1$d/%2$d: %3$s</string>
+-    <string name="models_compile_all_done">Compilation done: %1$d success, %2$d failed</string>
++    <string name="models_compile_all_done">Compilation done: %1$s success, %2$s failed</string>
+ 
+     <!-- ====== Extension model download ====== -->
+diff --git a/app/src/main/res/values-zh/strings.xml b/app/src/main/res/values-zh/strings.xml
+--- a/app/src/main/res/values-zh/strings.xml
++++ b/app/src/main/res/values-zh/strings.xml
+@@ -91,5 +91,5 @@
+     <string name="models_compile_all_btn">一键编译</string>
+     <string name="models_compile_all_progress">正在编译 %1$d/%2$d: %3$s</string>
+-    <string name="models_compile_all_done">编译完成: %1$d 成功, %2$d 失败</string>
++    <string name="models_compile_all_done">编译完成: %1$s 成功, %2$s 失败</string>
+ 
+     <!-- ====== Extension model download ====== -->
