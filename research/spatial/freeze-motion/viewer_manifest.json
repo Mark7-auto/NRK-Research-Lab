@@ -1,0 +1,147 @@
+{
+  "title": "B-03A Freeze Motion Preview",
+  "fps": 30,
+  "frames": 90,
+  "duration_s": 3.0,
+  "crop_factor": 1.05,
+  "samples": [
+    {
+      "key": "10",
+      "name": "portrait_by_car",
+      "file": "10_portrait_by_car.jpg",
+      "reference": "reference_images/10.jpg",
+      "variants": [
+        {
+          "id": "M1",
+          "label": "0.5%",
+          "video": "videos/10_M1_005.mp4",
+          "contact": "contact_sheets/10_M1_005_contact_sheet.png"
+        },
+        {
+          "id": "M2",
+          "label": "1.0%",
+          "video": "videos/10_M2_010.mp4",
+          "contact": "contact_sheets/10_M2_010_contact_sheet.png"
+        },
+        {
+          "id": "M3",
+          "label": "1.5%",
+          "video": "videos/10_M3_015.mp4",
+          "contact": "contact_sheets/10_M3_015_contact_sheet.png"
+        },
+        {
+          "id": "M4",
+          "label": "2.0%",
+          "video": "videos/10_M4_020.mp4",
+          "contact": "contact_sheets/10_M4_020_contact_sheet.png"
+        }
+      ]
+    },
+    {
+      "key": "19",
+      "name": "flash_facecream_portrait",
+      "file": "19_flash_facecream_portrait.jpg",
+      "reference": "reference_images/19.jpg",
+      "variants": [
+        {
+          "id": "M1",
+          "label": "0.5%",
+          "video": "videos/19_M1_005.mp4",
+          "contact": "contact_sheets/19_M1_005_contact_sheet.png"
+        },
+        {
+          "id": "M2",
+          "label": "1.0%",
+          "video": "videos/19_M2_010.mp4",
+          "contact": "contact_sheets/19_M2_010_contact_sheet.png"
+        },
+        {
+          "id": "M3",
+          "label": "1.5%",
+          "video": "videos/19_M3_015.mp4",
+          "contact": "contact_sheets/19_M3_015_contact_sheet.png"
+        },
+        {
+          "id": "M4",
+          "label": "2.0%",
+          "video": "videos/19_M4_020.mp4",
+          "contact": "contact_sheets/19_M4_020_contact_sheet.png"
+        }
+      ]
+    },
+    {
+      "key": "06",
+      "name": "architecture_blue_sky",
+      "file": "06_architecture_blue_sky.jpg",
+      "reference": "reference_images/06.jpg",
+      "variants": [
+        {
+          "id": "M1",
+          "label": "0.5%",
+          "video": "videos/06_M1_005.mp4",
+          "contact": "contact_sheets/06_M1_005_contact_sheet.png"
+        },
+        {
+          "id": "M2",
+          "label": "1.0%",
+          "video": "videos/06_M2_010.mp4",
+          "contact": "contact_sheets/06_M2_010_contact_sheet.png"
+        },
+        {
+          "id": "M3",
+          "label": "1.5%",
+          "video": "videos/06_M3_015.mp4",
+          "contact": "contact_sheets/06_M3_015_contact_sheet.png"
+        },
+        {
+          "id": "M4",
+          "label": "2.0%",
+          "video": "videos/06_M4_020.mp4",
+          "contact": "contact_sheets/06_M4_020_contact_sheet.png"
+        }
+      ]
+    },
+    {
+      "key": "02",
+      "name": "macro_pine_droplets",
+      "file": "02_macro_pine_droplets.jpg",
+      "reference": "reference_images/02.jpg",
+      "variants": [
+        {
+          "id": "M2",
+          "label": "1.0%",
+          "video": "videos/02_M2_010.mp4",
+          "contact": "contact_sheets/02_M2_010_contact_sheet.png"
+        }
+      ]
+    },
+    {
+      "key": "09",
+      "name": "christmas_room",
+      "file": "09_christmas_room.jpg",
+      "reference": "reference_images/09.jpg",
+      "variants": [
+        {
+          "id": "M2",
+          "label": "1.0%",
+          "video": "videos/09_M2_010.mp4",
+          "contact": "contact_sheets/09_M2_010_contact_sheet.png"
+        }
+      ]
+    },
+    {
+      "key": "20",
+      "name": "flash_dorm_portrait",
+      "file": "20_flash_dorm_portrait.jpg",
+      "reference": "reference_images/20.jpg",
+      "variants": [
+        {
+          "id": "M2",
+          "label": "1.0%",
+          "video": "videos/20_M2_010.mp4",
+          "contact": "contact_sheets/20_M2_010_contact_sheet.png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1731 @@
+{
+  "task": "B-02 Depth Refinement & Reprojection Validation",
+  "created_at": "2026-12-16T18:19:04",
+  "b01_run_dir": "E:\\NRK-Research-Lab\\outputs\\b01-depth\\b01_main_fp32_20261216",
+  "b01_run_id": "b01_main_fp32_20261216",
+  "library_dir": "F:\\ML-SHARP\\test-library\\images",
+  "budget_gib": 3.0,
+  "algorithms": {
+    "R0": {
+      "name": "B-01 aligned depth (reference)",
+      "params": {},
+      "notes": ""
+    },
+    "R1": {
+      "name": "Bilinear upsampling of depth_raw",
+      "params": {
+        "mode": "bilinear",
+        "align_corners": false
+      },
+      "notes": ""
+    },
+    "R2": {
+      "name": "Bicubic upsampling of depth_raw",
+      "params": {
+        "mode": "bicubic",
+        "align_corners": false
+      },
+      "notes": ""
+    },
+    "R3": {
+      "name": "Self-guided filter (luma guide)",
+      "params": {
+        "radius": 4,
+        "eps": 0.0001,
+        "kernel": "7x7 box (radius 3)"
+      },
+      "notes": "Self-guided filter on depth normalized to [0,1] with RGB luma as guide; radius=4, eps=1e-4."
+    },
+    "R4": {
+      "name": "Joint bilateral filter (RGB guide)",
+      "params": {
+        "radius": 2,
+        "sigma_rgb": 0.08,
+        "sigma_space": 1.5
+      },
+      "notes": "Joint bilateral on normalized depth; RGB distance sigma_rgb=0.08 (0..1 luma channels, 3-channel L2), spatial sigma_space=1.5 px, radius=2 (5x5)."
+    },
+    "R5": {
+      "name": "Median filter (3x3)",
+      "params": {
+        "radius": 1,
+        "kernel": "3x3"
+      },
+      "notes": "3x3 median of normalized depth (reflect padding)."
+    }
+  },
+  "algorithm_design": {
+    "normalization_for_R3_R4_R5": "Per-sample linear normalization of aligned depth using exact aligned min/max (filter_lo/filter_hi); exact inverse mapping; same per sample across R3/R4/R5.",
+    "R1_R2": "Interpolate B-01 depth_raw to aligned shape with torch F.interpolate bilinear/bicubic align_corners=False (R2 should reproduce B-01 aligned up to float differences).",
+    "R0": "Copy of B-01 depth_aligned.npy; no modification.",
+    "common_defaults_policy": "No per-ROI or per-algorithm parameter tuning; one fixed parameter set per algorithm across all six samples."
+  },
+  "metrics_definitions": {
+    "mean_abs_delta_norm": "mean(|out-ref|)/ (filter_hi-filter_lo), full aligned resolution.",
+    "p99_abs_delta_norm": "99th percentile of |out-ref|/(hi-lo), kthvalue.",
+    "out_grad_mean": "mean gradient magnitude of normalized out depth on interior grid ((H-1)x(W-1)), central differences of forward differences; normalized depth units per pixel.",
+    "local_var_out_mean": "mean 7x7 box local variance of normalized out depth (not a texture-noise-specific measure).",
+    "smooth_local_depth_std_out": "mean sqrt(local variance) of out depth over pixels where RGB luma 7x7 local variance < 0.02^2 (smooth RGB regions); RGB luma in [0,1].",
+    "edge_overlap_jaccard": "Jaccard overlap between top-5% depth-gradient pixels and top-5% RGB-luma-gradient pixels (thresholds kthvalue at 95%). Agreement only; NOT proof of depth correctness.",
+    "edge_rgb_support": "fraction of top-5% RGB-edge pixels also in top-5% depth-edge pixels.",
+    "edge_depth_support": "fraction of top-5% depth-edge pixels also in top-5% RGB-edge pixels.",
+    "roi": "same metrics restricted to fixed ROI boxes in aligned pixel coordinates; same boxes for all algorithms.",
+    "timing_scope": "worker algo_ms = algorithm call only; load_ms = data load; peak_ws_after_algo_mb = Windows process peak working set after algorithm before metric/PNG/save allocations; includes Python/torch/input baseline, comparable within same sample."
+  },
+  "samples": {
+    "10": {
+      "sample_dir": "10_portrait_by_car",
+      "sample_file": "F:\\ML-SHARP\\test-library\\images\\10_portrait_by_car.jpg",
+      "input_width": 3072,
+      "input_height": 4536,
+      "raw_shape": [
+        770,
+        518
+      ],
+      "aligned_shape": [
+        4536,
+        3072
+      ],
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "input_sha256": "bfe70e61cabd2248f2502cd2d8773f26f70fc2626074d9435c938e3796d2d79e",
+      "filter_lo": -0.5310207605361938,
+      "filter_hi": 6.489465713500977,
+      "viz_lo": 0.0019995481939986347,
+      "viz_hi": 6.3820314836502074,
+      "depth_map": {
+        "p1": 0.0019995481939986347,
+        "p99": 6.3820314836502074,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "rois": [
+        {
+          "roi_id": "roi1_hair_face_edge",
+          "focus": "hair/face edge against strong bokeh",
+          "box_xyxy": [
+            1155,
+            1494,
+            1795,
+            2134
+          ],
+          "width": 640,
+          "height": 640
+        },
+        {
+          "roi_id": "roi2_car_bokeh_boundary",
+          "focus": "car/bokeh background and foreground boundary",
+          "box_xyxy": [
+            417,
+            1494,
+            1057,
+            2134
+          ],
+          "width": 640,
+          "height": 640
+        }
+      ],
+      "b01_run": {
+        "sample_id": "10_portrait_by_car",
+        "manifest_id": "10",
+        "sample_file": "F:\\ML-SHARP\\test-library\\images\\10_portrait_by_car.jpg",
+        "input_sha256": "bfe70e61cabd2248f2502cd2d8773f26f70fc2626074d9435c938e3796d2d79e",
+        "input_width": 3072,
+        "input_height": 4536,
+        "exif_orientation": 1,
+        "raw_file_width": 3072,
+        "raw_file_height": 4536,
+        "input_bytes": 405037,
+        "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+        "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+        "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+        "model_license": "apache-2.0 (model card); code Apache-2.0",
+        "inference_device": "cuda",
+        "device_string": "cuda",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver_version": "580.97",
+        "pytorch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "cuda_runtime_version": "12.8",
+        "precision": "fp32",
+        "preprocess_config": {
+          "do_resize": true,
+          "size": {
+            "height": 518,
+            "width": 518
+          },
+          "keep_aspect_ratio": true,
+          "ensure_multiple_of": 14,
+          "resample": 3,
+          "do_rescale": true,
+          "rescale_factor": 0.00392156862745098,
+          "do_normalize": true,
+          "image_mean": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "image_std": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "do_pad": false,
+          "size_divisor": null,
+          "target_size_override": null
+        },
+        "actual_model_input_shape": [
+          1,
+          3,
+          770,
+          518
+        ],
+        "raw_depth_shape": [
+          770,
+          518
+        ],
+        "aligned_depth_shape": [
+          4536,
+          3072
+        ],
+        "depth_dtype": "float32",
+        "depth_min": 0.0,
+        "depth_max": 6.469204902648926,
+        "depth_mean": 2.6449649333953857,
+        "depth_std": 2.0769970417022705,
+        "depth_percentiles": {
+          "p1": 0.0020543080754578114,
+          "p5": 0.008599000051617622,
+          "p25": 0.1714731752872467,
+          "p50": 2.820554256439209,
+          "p75": 4.059753894805908,
+          "p95": 6.262292861938477,
+          "p99": 6.381834506988525
+        },
+        "nan_count": 0,
+        "inf_count": 0,
+        "normalization_method": "per-sample percentile clipping and linear min-max mapping",
+        "normalization_bounds": {
+          "method": "per-sample percentile clipping and linear min-max mapping",
+          "low_percentile": 1.0,
+          "high_percentile": 99.0,
+          "low_value": 0.0020543080754578114,
+          "high_value": 6.381834506988525,
+          "fallback_minmax_used": false,
+          "direction": "larger = nearer (relative inverse depth; not metric)",
+          "gray_mapping": "8-bit, 0 = low clipped depth (far), 255 = high clipped depth (near)",
+          "color_mapping": "fixed 256-entry LUT, dark blue = far, warm/white = near",
+          "uint16_mapping": "0 = low clipped depth (far), 65535 = high clipped depth (near)"
+        },
+        "depth_direction": "larger = nearer (relative inverse depth; not metric)",
+        "resize_method": "bicubic, align_corners=False (processor.post_process_depth_estimation)",
+        "model_load_ms": 181.66240000027756,
+        "model_load_detail": {
+          "processor_ms": 3.3682999992379337,
+          "model_ms": 178.2919999996011,
+          "model_load_ms": 181.66240000027756,
+          "device": "cuda"
+        },
+        "preprocess_ms": 139.82409999971424,
+        "h2d_ms": 0.6621000002269284,
+        "inference_ms": 49.53647994995117,
+        "inference_first_ms": 224.12351989746094,
+        "inference_repeat_ms": [
+          59.60406494140625,
+          49.53647994995117,
+          42.655296325683594
+        ],
+        "inference_repeat_count": 3,
+        "inference_median_ms": 49.53647994995117,
+        "inference_min_ms": 42.655296325683594,
+        "inference_max_ms": 59.60406494140625,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 19.047900000259688,
+        "export_ms": 2079.217100000278,
+        "total_ms": 2288.28767995043,
+        "total_including_load_ms": 2469.9500799507077,
+        "peak_ram_mb": 1403.671875,
+        "working_set_mb": 1099.5234375,
+        "peak_vram_allocated_mb": 263.9853515625,
+        "peak_vram_reserved_mb": 372.0,
+        "output_file_sizes": {
+          "depth_raw.npy": 1595568,
+          "depth_aligned.npy": 55738496,
+          "depth_16bit.png": 6379296,
+          "depth_gray.png": 488129,
+          "depth_color.png": 823529,
+          "comparison.png": 5719065
+        },
+        "warnings": [
+          "Depth Anything V2 output is relative (inverse) depth, not metric distance.",
+          "Visualization images clip to raw p1/p99 and map linearly; raw .npy is untouched model output.",
+          "Peak VRAM is torch allocator peak (allocated/reserved), CUDA context overhead excluded.",
+          "Timed 3 warmed repeat(s) after one initial inference; max |repeat - first| = 0."
+        ],
+        "status": "ok",
+        "started_at_utc": "2026-12-16T06:12:56Z",
+        "finished_at_utc": "2026-12-16T06:12:58Z",
+        "wall_ms": 2752.420699999675,
+        "aligned_depth_min": -0.5310207605361938,
+        "aligned_depth_max": 6.489465713500977,
+        "aligned_depth_mean": 2.644965171813965,
+        "aligned_depth_std": 2.076993942260742,
+        "target_size_override": null
+      }
+    },
+    "02": {
+      "sample_dir": "02_macro_pine_droplets",
+      "sample_file": "F:\\ML-SHARP\\test-library\\images\\02_macro_pine_droplets.jpg",
+      "input_width": 3072,
+      "input_height": 4096,
+      "raw_shape": [
+        686,
+        518
+      ],
+      "aligned_shape": [
+        4096,
+        3072
+      ],
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "input_sha256": "2500e46cd8aa0da72fdc7ddb56a853aa85fdf9c1c9319666956ea2e24e392ca9",
+      "filter_lo": -0.691139817237854,
+      "filter_hi": 4.316385746002197,
+      "viz_lo": -0.005574493878521025,
+      "viz_hi": 3.8233534765243533,
+      "depth_map": {
+        "p1": -0.005574493878521025,
+        "p99": 3.8233534765243533,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "rois": [
+        {
+          "roi_id": "roi1_branch_needles",
+          "focus": "branch and needle edges against bokeh",
+          "box_xyxy": [
+            1277,
+            745,
+            1917,
+            1385
+          ],
+          "width": 640,
+          "height": 640
+        },
+        {
+          "roi_id": "roi2_droplets_detail",
+          "focus": "water droplets and fine needle details",
+          "box_xyxy": [
+            1277,
+            2220,
+            1917,
+            2860
+          ],
+          "width": 640,
+          "height": 640
+        }
+      ],
+      "b01_run": {
+        "sample_id": "02_macro_pine_droplets",
+        "manifest_id": "02",
+        "sample_file": "F:\\ML-SHARP\\test-library\\images\\02_macro_pine_droplets.jpg",
+        "input_sha256": "2500e46cd8aa0da72fdc7ddb56a853aa85fdf9c1c9319666956ea2e24e392ca9",
+        "input_width": 3072,
+        "input_height": 4096,
+        "exif_orientation": 1,
+        "raw_file_width": 3072,
+        "raw_file_height": 4096,
+        "input_bytes": 19262018,
+        "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+        "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+        "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+        "model_license": "apache-2.0 (model card); code Apache-2.0",
+        "inference_device": "cuda",
+        "device_string": "cuda",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver_version": "580.97",
+        "pytorch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "cuda_runtime_version": "12.8",
+        "precision": "fp32",
+        "preprocess_config": {
+          "do_resize": true,
+          "size": {
+            "height": 518,
+            "width": 518
+          },
+          "keep_aspect_ratio": true,
+          "ensure_multiple_of": 14,
+          "resample": 3,
+          "do_rescale": true,
+          "rescale_factor": 0.00392156862745098,
+          "do_normalize": true,
+          "image_mean": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "image_std": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "do_pad": false,
+          "size_divisor": null,
+          "target_size_override": null
+        },
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          4096,
+          3072
+        ],
+        "depth_dtype": "float32",
+        "depth_min": 0.0,
+        "depth_max": 4.213717937469482,
+        "depth_mean": 0.720086932182312,
+        "depth_std": 1.1317369937896729,
+        "depth_percentiles": {
+          "p1": 0.0,
+          "p5": 0.0,
+          "p25": 0.12985342741012573,
+          "p50": 0.20501181483268738,
+          "p75": 0.30342093110084534,
+          "p95": 3.3613078594207764,
+          "p99": 3.8221042156219482
+        },
+        "nan_count": 0,
+        "inf_count": 0,
+        "normalization_method": "per-sample percentile clipping and linear min-max mapping",
+        "normalization_bounds": {
+          "method": "per-sample percentile clipping and linear min-max mapping",
+          "low_percentile": 1.0,
+          "high_percentile": 99.0,
+          "low_value": 0.0,
+          "high_value": 3.8221042156219482,
+          "fallback_minmax_used": false,
+          "direction": "larger = nearer (relative inverse depth; not metric)",
+          "gray_mapping": "8-bit, 0 = low clipped depth (far), 255 = high clipped depth (near)",
+          "color_mapping": "fixed 256-entry LUT, dark blue = far, warm/white = near",
+          "uint16_mapping": "0 = low clipped depth (far), 65535 = high clipped depth (near)"
+        },
+        "depth_direction": "larger = nearer (relative inverse depth; not metric)",
+        "resize_method": "bicubic, align_corners=False (processor.post_process_depth_estimation)",
+        "model_load_ms": 181.66240000027756,
+        "model_load_detail": {
+          "processor_ms": 3.3682999992379337,
+          "model_ms": 178.2919999996011,
+          "model_load_ms": 181.66240000027756,
+          "device": "cuda"
+        },
+        "preprocess_ms": 111.28610000014305,
+        "h2d_ms": 0.5480999998326297,
+        "inference_ms": 39.55321502685547,
+        "inference_first_ms": 40.24803161621094,
+        "inference_repeat_ms": [
+          39.56729507446289,
+          39.47603225708008,
+          39.55321502685547
+        ],
+        "inference_repeat_count": 3,
+        "inference_median_ms": 39.55321502685547,
+        "inference_min_ms": 39.47603225708008,
+        "inference_max_ms": 39.56729507446289,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 12.224800000694813,
+        "export_ms": 2509.586600000148,
+        "total_ms": 2673.198815027674,
+        "total_including_load_ms": 2854.8612150279514,
+        "peak_ram_mb": 1403.671875,
+        "working_set_mb": 1091.95703125,
+        "peak_vram_allocated_mb": 251.6982421875,
+        "peak_vram_reserved_mb": 426.0,
+        "output_file_sizes": {
+          "depth_raw.npy": 1421520,
+          "depth_aligned.npy": 50331776,
+          "depth_16bit.png": 6918581,
+          "depth_gray.png": 851100,
+          "depth_color.png": 1831528,
+          "comparison.png": 13169665
+        },
+        "warnings": [
+          "Depth Anything V2 output is relative (inverse) depth, not metric distance.",
+          "Visualization images clip to raw p1/p99 and map linearly; raw .npy is untouched model output.",
+          "Peak VRAM is torch allocator peak (allocated/reserved), CUDA context overhead excluded.",
+          "Timed 3 warmed repeat(s) after one initial inference; max |repeat - first| = 0."
+        ],
+        "status": "ok",
+        "started_at_utc": "2026-12-16T06:12:58Z",
+        "finished_at_utc": "2026-12-16T06:13:01Z",
+        "wall_ms": 2942.4276999998256,
+        "aligned_depth_min": -0.691139817237854,
+        "aligned_depth_max": 4.316385746002197,
+        "aligned_depth_mean": 0.7200877666473389,
+        "aligned_depth_std": 1.1317700147628784,
+        "target_size_override": null
+      }
+    },
+    "06": {
+      "sample_dir": "06_architecture_blue_sky",
+      "sample_file": "F:\\ML-SHARP\\test-library\\images\\06_architecture_blue_sky.jpg",
+      "input_width": 2944,
+      "input_height": 3924,
+      "raw_shape": [
+        686,
+        518
+      ],
+      "aligned_shape": [
+        3924,
+        2944
+      ],
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "input_sha256": "2373a21ffd85e6da5dd42e31cfb8313a6d273591f72339c3f39e0d5894ecedd0",
+      "filter_lo": -0.3297739028930664,
+      "filter_hi": 4.928635597229004,
+      "viz_lo": 0.0,
+      "viz_hi": 4.5413488864898675,
+      "depth_map": {
+        "p1": 0.0,
+        "p99": 4.5413488864898675,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "rois": [
+        {
+          "roi_id": "roi1_arch_columns",
+          "focus": "arch/column straight edges and wall planes",
+          "box_xyxy": [
+            1005,
+            1877,
+            1645,
+            2517
+          ],
+          "width": 640,
+          "height": 640
+        },
+        {
+          "roi_id": "roi2_spire_sky",
+          "focus": "thin spire against sky",
+          "box_xyxy": [
+            916,
+            386,
+            1556,
+            1026
+          ],
+          "width": 640,
+          "height": 640
+        }
+      ],
+      "b01_run": {
+        "sample_id": "06_architecture_blue_sky",
+        "manifest_id": "06",
+        "sample_file": "F:\\ML-SHARP\\test-library\\images\\06_architecture_blue_sky.jpg",
+        "input_sha256": "2373a21ffd85e6da5dd42e31cfb8313a6d273591f72339c3f39e0d5894ecedd0",
+        "input_width": 2944,
+        "input_height": 3924,
+        "exif_orientation": 1,
+        "raw_file_width": 2944,
+        "raw_file_height": 3924,
+        "input_bytes": 698669,
+        "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+        "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+        "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+        "model_license": "apache-2.0 (model card); code Apache-2.0",
+        "inference_device": "cuda",
+        "device_string": "cuda",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver_version": "580.97",
+        "pytorch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "cuda_runtime_version": "12.8",
+        "precision": "fp32",
+        "preprocess_config": {
+          "do_resize": true,
+          "size": {
+            "height": 518,
+            "width": 518
+          },
+          "keep_aspect_ratio": true,
+          "ensure_multiple_of": 14,
+          "resample": 3,
+          "do_rescale": true,
+          "rescale_factor": 0.00392156862745098,
+          "do_normalize": true,
+          "image_mean": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "image_std": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "do_pad": false,
+          "size_divisor": null,
+          "target_size_override": null
+        },
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          3924,
+          2944
+        ],
+        "depth_dtype": "float32",
+        "depth_min": 0.0,
+        "depth_max": 4.927246570587158,
+        "depth_mean": 1.0796551704406738,
+        "depth_std": 1.318403720855713,
+        "depth_percentiles": {
+          "p1": 0.0,
+          "p5": 0.0,
+          "p25": 0.0,
+          "p50": 0.0,
+          "p75": 2.2832419872283936,
+          "p95": 3.462085485458374,
+          "p99": 4.540121078491211
+        },
+        "nan_count": 0,
+        "inf_count": 0,
+        "normalization_method": "per-sample percentile clipping and linear min-max mapping",
+        "normalization_bounds": {
+          "method": "per-sample percentile clipping and linear min-max mapping",
+          "low_percentile": 1.0,
+          "high_percentile": 99.0,
+          "low_value": 0.0,
+          "high_value": 4.540121078491211,
+          "fallback_minmax_used": false,
+          "direction": "larger = nearer (relative inverse depth; not metric)",
+          "gray_mapping": "8-bit, 0 = low clipped depth (far), 255 = high clipped depth (near)",
+          "color_mapping": "fixed 256-entry LUT, dark blue = far, warm/white = near",
+          "uint16_mapping": "0 = low clipped depth (far), 65535 = high clipped depth (near)"
+        },
+        "depth_direction": "larger = nearer (relative inverse depth; not metric)",
+        "resize_method": "bicubic, align_corners=False (processor.post_process_depth_estimation)",
+        "model_load_ms": 181.66240000027756,
+        "model_load_detail": {
+          "processor_ms": 3.3682999992379337,
+          "model_ms": 178.2919999996011,
+          "model_load_ms": 181.66240000027756,
+          "device": "cuda"
+        },
+        "preprocess_ms": 108.59000000073138,
+        "h2d_ms": 0.9845999993558507,
+        "inference_ms": 44.737247467041016,
+        "inference_first_ms": 52.35801696777344,
+        "inference_repeat_ms": [
+          44.737247467041016,
+          44.57017517089844,
+          44.79423904418945
+        ],
+        "inference_repeat_count": 3,
+        "inference_median_ms": 44.737247467041016,
+        "inference_min_ms": 44.57017517089844,
+        "inference_max_ms": 44.79423904418945,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 9.85820000005333,
+        "export_ms": 1619.7742000003927,
+        "total_ms": 1783.9442474675743,
+        "total_including_load_ms": 1965.6066474678519,
+        "peak_ram_mb": 1403.671875,
+        "working_set_mb": 1084.25,
+        "peak_vram_allocated_mb": 254.85498046875,
+        "peak_vram_reserved_mb": 426.0,
+        "output_file_sizes": {
+          "depth_raw.npy": 1421520,
+          "depth_aligned.npy": 46209152,
+          "depth_16bit.png": 3894916,
+          "depth_gray.png": 396704,
+          "depth_color.png": 700623,
+          "comparison.png": 8803468
+        },
+        "warnings": [
+          "Depth Anything V2 output is relative (inverse) depth, not metric distance.",
+          "Visualization images clip to raw p1/p99 and map linearly; raw .npy is untouched model output.",
+          "Peak VRAM is torch allocator peak (allocated/reserved), CUDA context overhead excluded.",
+          "Timed 3 warmed repeat(s) after one initial inference; max |repeat - first| = 0."
+        ],
+        "status": "ok",
+        "started_at_utc": "2026-12-16T06:13:01Z",
+        "finished_at_utc": "2026-12-16T06:13:03Z",
+        "wall_ms": 2023.5754000004817,
+        "aligned_depth_min": -0.3297739028930664,
+        "aligned_depth_max": 4.928635597229004,
+        "aligned_depth_mean": 1.0796550512313843,
+        "aligned_depth_std": 1.3183937072753906,
+        "target_size_override": null
+      }
+    },
+    "19": {
+      "sample_dir": "19_flash_facecream_portrait",
+      "sample_file": "F:\\ML-SHARP\\test-library\\images\\19_flash_facecream_portrait.jpg",
+      "input_width": 1024,
+      "input_height": 1364,
+      "raw_shape": [
+        686,
+        518
+      ],
+      "aligned_shape": [
+        1364,
+        1024
+      ],
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "input_sha256": "04f1e965a201c3877f65d3b7c6a013de6af95939b20eba4f309018a4fdcc95d7",
+      "filter_lo": -0.5198580622673035,
+      "filter_hi": 8.532083511352539,
+      "viz_lo": 0.0,
+      "viz_hi": 7.787223935127256,
+      "depth_map": {
+        "p1": 0.0,
+        "p99": 7.787223935127256,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "rois": [
+        {
+          "roi_id": "roi1_face_cream",
+          "focus": "face cream, hair and background boundary",
+          "box_xyxy": [
+            253,
+            198,
+            893,
+            838
+          ],
+          "width": 640,
+          "height": 640
+        },
+        {
+          "roi_id": "roi2_jacket_desk",
+          "focus": "jacket/bottle/desk object edges",
+          "box_xyxy": [
+            151,
+            662,
+            791,
+            1302
+          ],
+          "width": 640,
+          "height": 640
+        }
+      ],
+      "b01_run": {
+        "sample_id": "19_flash_facecream_portrait",
+        "manifest_id": "19",
+        "sample_file": "F:\\ML-SHARP\\test-library\\images\\19_flash_facecream_portrait.jpg",
+        "input_sha256": "04f1e965a201c3877f65d3b7c6a013de6af95939b20eba4f309018a4fdcc95d7",
+        "input_width": 1024,
+        "input_height": 1364,
+        "exif_orientation": 1,
+        "raw_file_width": 1024,
+        "raw_file_height": 1364,
+        "input_bytes": 96011,
+        "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+        "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+        "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+        "model_license": "apache-2.0 (model card); code Apache-2.0",
+        "inference_device": "cuda",
+        "device_string": "cuda",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver_version": "580.97",
+        "pytorch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "cuda_runtime_version": "12.8",
+        "precision": "fp32",
+        "preprocess_config": {
+          "do_resize": true,
+          "size": {
+            "height": 518,
+            "width": 518
+          },
+          "keep_aspect_ratio": true,
+          "ensure_multiple_of": 14,
+          "resample": 3,
+          "do_rescale": true,
+          "rescale_factor": 0.00392156862745098,
+          "do_normalize": true,
+          "image_mean": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "image_std": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "do_pad": false,
+          "size_divisor": null,
+          "target_size_override": null
+        },
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          1364,
+          1024
+        ],
+        "depth_dtype": "float32",
+        "depth_min": 0.0,
+        "depth_max": 8.514742851257324,
+        "depth_mean": 2.7089855670928955,
+        "depth_std": 1.7662125825881958,
+        "depth_percentiles": {
+          "p1": 0.0,
+          "p5": 0.07455635815858841,
+          "p25": 1.6462692022323608,
+          "p50": 2.861757755279541,
+          "p75": 3.4547119140625,
+          "p95": 6.5050764083862305,
+          "p99": 7.78127384185791
+        },
+        "nan_count": 0,
+        "inf_count": 0,
+        "normalization_method": "per-sample percentile clipping and linear min-max mapping",
+        "normalization_bounds": {
+          "method": "per-sample percentile clipping and linear min-max mapping",
+          "low_percentile": 1.0,
+          "high_percentile": 99.0,
+          "low_value": 0.0,
+          "high_value": 7.78127384185791,
+          "fallback_minmax_used": false,
+          "direction": "larger = nearer (relative inverse depth; not metric)",
+          "gray_mapping": "8-bit, 0 = low clipped depth (far), 255 = high clipped depth (near)",
+          "color_mapping": "fixed 256-entry LUT, dark blue = far, warm/white = near",
+          "uint16_mapping": "0 = low clipped depth (far), 65535 = high clipped depth (near)"
+        },
+        "depth_direction": "larger = nearer (relative inverse depth; not metric)",
+        "resize_method": "bicubic, align_corners=False (processor.post_process_depth_estimation)",
+        "model_load_ms": 181.66240000027756,
+        "model_load_detail": {
+          "processor_ms": 3.3682999992379337,
+          "model_ms": 178.2919999996011,
+          "model_load_ms": 181.66240000027756,
+          "device": "cuda"
+        },
+        "preprocess_ms": 22.81239999956597,
+        "h2d_ms": 0.6021000008331612,
+        "inference_ms": 38.06687927246094,
+        "inference_first_ms": 37.8502082824707,
+        "inference_repeat_ms": [
+          37.95977783203125,
+          38.06687927246094,
+          38.09321594238281
+        ],
+        "inference_repeat_count": 3,
+        "inference_median_ms": 38.06687927246094,
+        "inference_min_ms": 37.95977783203125,
+        "inference_max_ms": 38.09321594238281,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 2.8909000002386165,
+        "export_ms": 284.68229999998584,
+        "total_ms": 349.0545792730845,
+        "total_including_load_ms": 530.7169792733621,
+        "peak_ram_mb": 1403.671875,
+        "working_set_mb": 1016.125,
+        "peak_vram_allocated_mb": 258.921875,
+        "peak_vram_reserved_mb": 426.0,
+        "output_file_sizes": {
+          "depth_raw.npy": 1421520,
+          "depth_aligned.npy": 5587072,
+          "depth_16bit.png": 997719,
+          "depth_gray.png": 105158,
+          "depth_color.png": 173203,
+          "comparison.png": 1337571
+        },
+        "warnings": [
+          "Depth Anything V2 output is relative (inverse) depth, not metric distance.",
+          "Visualization images clip to raw p1/p99 and map linearly; raw .npy is untouched model output.",
+          "Peak VRAM is torch allocator peak (allocated/reserved), CUDA context overhead excluded.",
+          "Timed 3 warmed repeat(s) after one initial inference; max |repeat - first| = 0."
+        ],
+        "status": "ok",
+        "started_at_utc": "2026-12-16T06:13:03Z",
+        "finished_at_utc": "2026-12-16T06:13:04Z",
+        "wall_ms": 491.1792000002606,
+        "aligned_depth_min": -0.5198580622673035,
+        "aligned_depth_max": 8.532083511352539,
+        "aligned_depth_mean": 2.7089955806732178,
+        "aligned_depth_std": 1.766233205795288,
+        "target_size_override": null
+      }
+    },
+    "20": {
+      "sample_dir": "20_flash_dorm_portrait",
+      "sample_file": "F:\\ML-SHARP\\test-library\\images\\20_flash_dorm_portrait.jpg",
+      "input_width": 1024,
+      "input_height": 1364,
+      "raw_shape": [
+        686,
+        518
+      ],
+      "aligned_shape": [
+        1364,
+        1024
+      ],
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "input_sha256": "81cb7be64627e3e684512016cbf49dc09f00519c2160e4ed6be7b0114f43e9da",
+      "filter_lo": 0.20312614738941193,
+      "filter_hi": 5.311393737792969,
+      "viz_lo": 0.6998591244220733,
+      "viz_hi": 5.130299520492553,
+      "depth_map": {
+        "p1": 0.6998591244220733,
+        "p99": 5.130299520492553,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "rois": [
+        {
+          "roi_id": "roi1_face_shelf",
+          "focus": "face/hand edge against shelf background",
+          "box_xyxy": [
+            192,
+            198,
+            832,
+            838
+          ],
+          "width": 640,
+          "height": 640
+        },
+        {
+          "roi_id": "roi2_books_shelf",
+          "focus": "books and shelf object edges",
+          "box_xyxy": [
+            8,
+            0,
+            648,
+            640
+          ],
+          "width": 640,
+          "height": 640
+        }
+      ],
+      "b01_run": {
+        "sample_id": "20_flash_dorm_portrait",
+        "manifest_id": "20",
+        "sample_file": "F:\\ML-SHARP\\test-library\\images\\20_flash_dorm_portrait.jpg",
+        "input_sha256": "81cb7be64627e3e684512016cbf49dc09f00519c2160e4ed6be7b0114f43e9da",
+        "input_width": 1024,
+        "input_height": 1364,
+        "exif_orientation": 1,
+        "raw_file_width": 1024,
+        "raw_file_height": 1364,
+        "input_bytes": 124939,
+        "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+        "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+        "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+        "model_license": "apache-2.0 (model card); code Apache-2.0",
+        "inference_device": "cuda",
+        "device_string": "cuda",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver_version": "580.97",
+        "pytorch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "cuda_runtime_version": "12.8",
+        "precision": "fp32",
+        "preprocess_config": {
+          "do_resize": true,
+          "size": {
+            "height": 518,
+            "width": 518
+          },
+          "keep_aspect_ratio": true,
+          "ensure_multiple_of": 14,
+          "resample": 3,
+          "do_rescale": true,
+          "rescale_factor": 0.00392156862745098,
+          "do_normalize": true,
+          "image_mean": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "image_std": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "do_pad": false,
+          "size_divisor": null,
+          "target_size_override": null
+        },
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          1364,
+          1024
+        ],
+        "depth_dtype": "float32",
+        "depth_min": 0.34047365188598633,
+        "depth_max": 5.3060760498046875,
+        "depth_mean": 2.2671449184417725,
+        "depth_std": 1.1883174180984497,
+        "depth_percentiles": {
+          "p1": 0.7005094885826111,
+          "p5": 0.8063639998435974,
+          "p25": 1.228006362915039,
+          "p50": 2.3547093868255615,
+          "p75": 2.87971830368042,
+          "p95": 4.669092655181885,
+          "p99": 5.126328945159912
+        },
+        "nan_count": 0,
+        "inf_count": 0,
+        "normalization_method": "per-sample percentile clipping and linear min-max mapping",
+        "normalization_bounds": {
+          "method": "per-sample percentile clipping and linear min-max mapping",
+          "low_percentile": 1.0,
+          "high_percentile": 99.0,
+          "low_value": 0.7005094885826111,
+          "high_value": 5.126328945159912,
+          "fallback_minmax_used": false,
+          "direction": "larger = nearer (relative inverse depth; not metric)",
+          "gray_mapping": "8-bit, 0 = low clipped depth (far), 255 = high clipped depth (near)",
+          "color_mapping": "fixed 256-entry LUT, dark blue = far, warm/white = near",
+          "uint16_mapping": "0 = low clipped depth (far), 65535 = high clipped depth (near)"
+        },
+        "depth_direction": "larger = nearer (relative inverse depth; not metric)",
+        "resize_method": "bicubic, align_corners=False (processor.post_process_depth_estimation)",
+        "model_load_ms": 181.66240000027756,
+        "model_load_detail": {
+          "processor_ms": 3.3682999992379337,
+          "model_ms": 178.2919999996011,
+          "model_load_ms": 181.66240000027756,
+          "device": "cuda"
+        },
+        "preprocess_ms": 22.47920000081649,
+        "h2d_ms": 0.5579999997280538,
+        "inference_ms": 37.57088088989258,
+        "inference_first_ms": 37.38278579711914,
+        "inference_repeat_ms": [
+          37.24537658691406,
+          37.57088088989258,
+          37.607872009277344
+        ],
+        "inference_repeat_count": 3,
+        "inference_median_ms": 37.57088088989258,
+        "inference_min_ms": 37.24537658691406,
+        "inference_max_ms": 37.607872009277344,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 2.3956000004545785,
+        "export_ms": 337.7116000001479,
+        "total_ms": 400.7152808910396,
+        "total_including_load_ms": 582.3776808913171,
+        "peak_ram_mb": 1403.671875,
+        "working_set_mb": 1018.34375,
+        "peak_vram_allocated_mb": 262.93408203125,
+        "peak_vram_reserved_mb": 426.0,
+        "output_file_sizes": {
+          "depth_raw.npy": 1421520,
+          "depth_aligned.npy": 5587072,
+          "depth_16bit.png": 1361630,
+          "depth_gray.png": 163745,
+          "depth_color.png": 296692,
+          "comparison.png": 1758595
+        },
+        "warnings": [
+          "Depth Anything V2 output is relative (inverse) depth, not metric distance.",
+          "Visualization images clip to raw p1/p99 and map linearly; raw .npy is untouched model output.",
+          "Peak VRAM is torch allocator peak (allocated/reserved), CUDA context overhead excluded.",
+          "Timed 3 warmed repeat(s) after one initial inference; max |repeat - first| = 0."
+        ],
+        "status": "ok",
+        "started_at_utc": "2026-12-16T06:13:04Z",
+        "finished_at_utc": "2026-12-16T06:13:04Z",
+        "wall_ms": 541.3982000000033,
+        "aligned_depth_min": 0.20312614738941193,
+        "aligned_depth_max": 5.311393737792969,
+        "aligned_depth_mean": 2.2671360969543457,
+        "aligned_depth_std": 1.1883325576782227,
+        "target_size_override": null
+      }
+    },
+    "09": {
+      "sample_dir": "09_christmas_room",
+      "sample_file": "F:\\ML-SHARP\\test-library\\images\\09_christmas_room.jpg",
+      "input_width": 4096,
+      "input_height": 3512,
+      "raw_shape": [
+        518,
+        602
+      ],
+      "aligned_shape": [
+        3512,
+        4096
+      ],
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "input_sha256": "366ad7f1ae0d8c6ea73e1ee0de8b74e54afe181dbdaa7c3a25ae7a4d19bc7be7",
+      "filter_lo": -0.15766368806362152,
+      "filter_hi": 8.069685935974121,
+      "viz_lo": 0.5241086494922638,
+      "viz_hi": 7.813804812431337,
+      "depth_map": {
+        "p1": 0.5241086494922638,
+        "p99": 7.813804812431337,
+        "z_near": 1.0,
+        "z_far": 10.0
+      },
+      "rois": [
+        {
+          "roi_id": "roi1_tree_wall",
+          "focus": "tree branches/needles against wall",
+          "box_xyxy": [
+            1400,
+            804,
+            2040,
+            1444
+          ],
+          "width": 640,
+          "height": 640
+        },
+        {
+          "roi_id": "roi2_sled_gifts",
+          "focus": "foreground sled/gift arrangement",
+          "box_xyxy": [
+            909,
+            2209,
+            1549,
+            2849
+          ],
+          "width": 640,
+          "height": 640
+        }
+      ],
+      "b01_run": {
+        "sample_id": "09_christmas_room",
+        "manifest_id": "09",
+        "sample_file": "F:\\ML-SHARP\\test-library\\images\\09_christmas_room.jpg",
+        "input_sha256": "366ad7f1ae0d8c6ea73e1ee0de8b74e54afe181dbdaa7c3a25ae7a4d19bc7be7",
+        "input_width": 4096,
+        "input_height": 3512,
+        "exif_orientation": 1,
+        "raw_file_width": 4096,
+        "raw_file_height": 3512,
+        "input_bytes": 1082833,
+        "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+        "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+        "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+        "model_license": "apache-2.0 (model card); code Apache-2.0",
+        "inference_device": "cuda",
+        "device_string": "cuda",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "driver_version": "580.97",
+        "pytorch_version": "2.8.0+cu128",
+        "transformers_version": "4.57.6",
+        "cuda_runtime_version": "12.8",
+        "precision": "fp32",
+        "preprocess_config": {
+          "do_resize": true,
+          "size": {
+            "height": 518,
+            "width": 518
+          },
+          "keep_aspect_ratio": true,
+          "ensure_multiple_of": 14,
+          "resample": 3,
+          "do_rescale": true,
+          "rescale_factor": 0.00392156862745098,
+          "do_normalize": true,
+          "image_mean": [
+            0.485,
+            0.456,
+            0.406
+          ],
+          "image_std": [
+            0.229,
+            0.224,
+            0.225
+          ],
+          "do_pad": false,
+          "size_divisor": null,
+          "target_size_override": null
+        },
+        "actual_model_input_shape": [
+          1,
+          3,
+          518,
+          602
+        ],
+        "raw_depth_shape": [
+          518,
+          602
+        ],
+        "aligned_depth_shape": [
+          3512,
+          4096
+        ],
+        "depth_dtype": "float32",
+        "depth_min": 0.0,
+        "depth_max": 8.06816291809082,
+        "depth_mean": 3.076460838317871,
+        "depth_std": 2.213501214981079,
+        "depth_percentiles": {
+          "p1": 0.5247650146484375,
+          "p5": 0.5929494500160217,
+          "p25": 0.9062299132347107,
+          "p50": 2.8537144660949707,
+          "p75": 4.2785820960998535,
+          "p95": 7.554152011871338,
+          "p99": 7.813836574554443
+        },
+        "nan_count": 0,
+        "inf_count": 0,
+        "normalization_method": "per-sample percentile clipping and linear min-max mapping",
+        "normalization_bounds": {
+          "method": "per-sample percentile clipping and linear min-max mapping",
+          "low_percentile": 1.0,
+          "high_percentile": 99.0,
+          "low_value": 0.5247650146484375,
+          "high_value": 7.813836574554443,
+          "fallback_minmax_used": false,
+          "direction": "larger = nearer (relative inverse depth; not metric)",
+          "gray_mapping": "8-bit, 0 = low clipped depth (far), 255 = high clipped depth (near)",
+          "color_mapping": "fixed 256-entry LUT, dark blue = far, warm/white = near",
+          "uint16_mapping": "0 = low clipped depth (far), 65535 = high clipped depth (near)"
+        },
+        "depth_direction": "larger = nearer (relative inverse depth; not metric)",
+        "resize_method": "bicubic, align_corners=False (processor.post_process_depth_estimation)",
+        "model_load_ms": 181.66240000027756,
+        "model_load_detail": {
+          "processor_ms": 3.3682999992379337,
+          "model_ms": 178.2919999996011,
+          "model_load_ms": 181.66240000027756,
+          "device": "cuda"
+        },
+        "preprocess_ms": 124.67190000006667,
+        "h2d_ms": 0.5854999999428401,
+        "inference_ms": 31.27791976928711,
+        "inference_first_ms": 32.09859085083008,
+        "inference_repeat_ms": [
+          31.25017547607422,
+          31.290176391601562,
+          31.27791976928711
+        ],
+        "inference_repeat_count": 3,
+        "inference_median_ms": 31.27791976928711,
+        "inference_min_ms": 31.25017547607422,
+        "inference_max_ms": 31.290176391601562,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 12.904100000014296,
+        "export_ms": 2477.765200000249,
+        "total_ms": 2647.20461976956,
+        "total_including_load_ms": 2828.8670197698375,
+        "peak_ram_mb": 1424.6875,
+        "working_set_mb": 1108.91015625,
+        "peak_vram_allocated_mb": 250.48291015625,
+        "peak_vram_reserved_mb": 426.0,
+        "output_file_sizes": {
+          "depth_raw.npy": 1247472,
+          "depth_aligned.npy": 57540736,
+          "depth_16bit.png": 6591130,
+          "depth_gray.png": 520375,
+          "depth_color.png": 892327,
+          "comparison.png": 14897107
+        },
+        "warnings": [
+          "Depth Anything V2 output is relative (inverse) depth, not metric distance.",
+          "Visualization images clip to raw p1/p99 and map linearly; raw .npy is untouched model output.",
+          "Peak VRAM is torch allocator peak (allocated/reserved), CUDA context overhead excluded.",
+          "Timed 3 warmed repeat(s) after one initial inference; max |repeat - first| = 0."
+        ],
+        "status": "ok",
+        "started_at_utc": "2026-12-16T06:13:04Z",
+        "finished_at_utc": "2026-12-16T06:13:07Z",
+        "wall_ms": 2865.6498000000283,
+        "aligned_depth_min": -0.15766368806362152,
+        "aligned_depth_max": 8.069685935974121,
+        "aligned_depth_mean": 3.0764598846435547,
+        "aligned_depth_std": 2.21353816986084,
+        "target_size_override": null
+      }
+    }
+  },
+  "algorithm_params": {
+    "R0": {},
+    "R1": {
+      "mode": "bilinear",
+      "align_corners": false
+    },
+    "R2": {
+      "mode": "bicubic",
+      "align_corners": false
+    },
+    "R3": {
+      "radius": 4,
+      "eps": 0.0001,
+      "kernel": "7x7 box (radius 3)"
+    },
+    "R4": {
+      "radius": 2,
+      "sigma_rgb": 0.08,
+      "sigma_space": 1.5
+    },
+    "R5": {
+      "radius": 1,
+      "kernel": "3x3"
+    }
+  },
+  "roi_specs": {
+    "10": [
+      {
+        "roi_id": "roi1_hair_face_edge",
+        "center": [
+          0.48,
+          0.4
+        ],
+        "size": 640,
+        "focus": "hair/face edge against strong bokeh"
+      },
+      {
+        "roi_id": "roi2_car_bokeh_boundary",
+        "center": [
+          0.24,
+          0.4
+        ],
+        "size": 640,
+        "focus": "car/bokeh background and foreground boundary"
+      }
+    ],
+    "02": [
+      {
+        "roi_id": "roi1_branch_needles",
+        "center": [
+          0.52,
+          0.26
+        ],
+        "size": 640,
+        "focus": "branch and needle edges against bokeh"
+      },
+      {
+        "roi_id": "roi2_droplets_detail",
+        "center": [
+          0.52,
+          0.62
+        ],
+        "size": 640,
+        "focus": "water droplets and fine needle details"
+      }
+    ],
+    "06": [
+      {
+        "roi_id": "roi1_arch_columns",
+        "center": [
+          0.45,
+          0.56
+        ],
+        "size": 640,
+        "focus": "arch/column straight edges and wall planes"
+      },
+      {
+        "roi_id": "roi2_spire_sky",
+        "center": [
+          0.42,
+          0.18
+        ],
+        "size": 640,
+        "focus": "thin spire against sky"
+      }
+    ],
+    "19": [
+      {
+        "roi_id": "roi1_face_cream",
+        "center": [
+          0.56,
+          0.38
+        ],
+        "size": 640,
+        "focus": "face cream, hair and background boundary"
+      },
+      {
+        "roi_id": "roi2_jacket_desk",
+        "center": [
+          0.46,
+          0.72
+        ],
+        "size": 640,
+        "focus": "jacket/bottle/desk object edges"
+      }
+    ],
+    "20": [
+      {
+        "roi_id": "roi1_face_shelf",
+        "center": [
+          0.5,
+          0.38
+        ],
+        "size": 640,
+        "focus": "face/hand edge against shelf background"
+      },
+      {
+        "roi_id": "roi2_books_shelf",
+        "center": [
+          0.32,
+          0.2
+        ],
+        "size": 640,
+        "focus": "books and shelf object edges"
+      }
+    ],
+    "09": [
+      {
+        "roi_id": "roi1_tree_wall",
+        "center": [
+          0.42,
+          0.32
+        ],
+        "size": 640,
+        "focus": "tree branches/needles against wall"
+      },
+      {
+        "roi_id": "roi2_sled_gifts",
+        "center": [
+          0.3,
+          0.72
+        ],
+        "size": 640,
+        "focus": "foreground sled/gift arrangement"
+      }
+    ]
+  },
+  "reproject": {
+    "work_height": 720,
+    "vfov_deg": 50.0,
+    "depth_map": "B-01 relative inverse depth (larger = nearer); p1..p99 linearly mapped to inverse depth 1/Z_far..1/Z_near; Z near=1.0, Z far=10.0 scene units (not metres). Values clipped to p1..p99.",
+    "z_near": 1.0,
+    "z_far": 10.0,
+    "anchor": "median Z of central 30% x 30% crop of the R0 work-resolution depth; orbit radius = anchor depth, camera aims at anchor.",
+    "views_deg": [
+      0.0,
+      1.0,
+      -1.0,
+      2.0,
+      -2.0,
+      4.0,
+      -4.0
+    ],
+    "conflict_rel_anchor": 0.05,
+    "hole_classes": "border-connected holes; interior components area<=4 px = sampling; interior components area>4 px = disocclusion_or_tearing",
+    "camera_pose": "C=(R*sin(theta),0,Z_anchor*(1-cos(theta))), forward=(-sin(theta),0,cos(theta)), right=normalize(cross(forward,(0,-1,0))), up=cross(right,forward), R_c2w=[right,up,forward] as columns."
+  },
+  "b01_meta": {
+    "run_id": "b01_main_fp32_20261216",
+    "run_dir": "E:\\NRK-Research-Lab\\outputs\\b01-depth\\b01_main_fp32_20261216",
+    "started_at_utc": "2026-12-16T06:12:54Z",
+    "finished_at_utc": "2026-12-16T06:13:07Z",
+    "status": "ok",
+    "samples_requested": [
+      "10",
+      "02",
+      "06",
+      "19",
+      "20",
+      "09"
+    ],
+    "samples_ok": [
+      "10_portrait_by_car",
+      "02_macro_pine_droplets",
+      "06_architecture_blue_sky",
+      "19_flash_facecream_portrait",
+      "20_flash_dorm_portrait",
+      "09_christmas_room"
+    ],
+    "samples_failed": [],
+    "target_size_override": null,
+    "repeats": 3,
+    "device_requested": "cuda",
+    "inference_device": "cuda",
+    "model": {
+      "model_name": "depth-anything/Depth-Anything-V2-Small-hf",
+      "model_revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+      "model_sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+      "model_license": "apache-2.0 (model card); code Apache-2.0",
+      "manifest_path": "E:\\NRK-Research-Lab\\.cache\\b01-depth\\models\\Depth-Anything-V2-Small-hf\\model_manifest.json",
+      "license_file": "E:\\NRK-Research-Lab\\.cache\\b01-depth\\models\\Depth-Anything-V2-Small-hf\\LICENSE-Depth-Anything-V2.txt"
+    },
+    "model_load_ms": 181.66240000027756,
+    "model_load_detail": {
+      "processor_ms": 3.3682999992379337,
+      "model_ms": 178.2919999996011,
+      "model_load_ms": 181.66240000027756,
+      "device": "cuda"
+    },
+    "cold_first_inference_ms": 224.12351989746094,
+    "continuous_batch": {
+      "count": 6,
+      "total_ms": 232.68109130859375,
+      "mean_ms": 38.780181884765625,
+      "device": "cuda",
+      "note": "consecutive forward only; preprocessing/postprocessing/export excluded"
+    },
+    "total_wall_ms": 13322.298600000067,
+    "environment": {
+      "python_version": "3.12.10",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "pytorch_version": "2.8.0+cu128",
+      "cuda_runtime_version": "12.8",
+      "torch_cuda_build": "12.8",
+      "torch_cuda_available": true,
+      "transformers_version": "4.57.6",
+      "gpu_count": 1,
+      "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "driver_version": "580.97",
+      "gpu_total_memory_mb": 8187.5,
+      "precision": "fp32"
+    },
+    "peak_ram_mb": 1424.6875,
+    "peak_vram_allocated_mb": 279.73388671875,
+    "peak_vram_reserved_mb": 482.0,
+    "per_sample": [
+      {
+        "sample_id": "10_portrait_by_car",
+        "input_width": 3072,
+        "input_height": 4536,
+        "actual_model_input_shape": [
+          1,
+          3,
+          770,
+          518
+        ],
+        "raw_depth_shape": [
+          770,
+          518
+        ],
+        "aligned_depth_shape": [
+          4536,
+          3072
+        ],
+        "depth_min": 0.0,
+        "depth_max": 6.469204902648926,
+        "depth_mean": 2.6449649333953857,
+        "depth_std": 2.0769970417022705,
+        "model_load_ms": 181.66240000027756,
+        "preprocess_ms": 139.82409999971424,
+        "h2d_ms": 0.6621000002269284,
+        "inference_ms": 49.53647994995117,
+        "inference_first_ms": 224.12351989746094,
+        "inference_min_ms": 42.655296325683594,
+        "inference_max_ms": 59.60406494140625,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 19.047900000259688,
+        "export_ms": 2079.217100000278,
+        "total_ms": 2288.28767995043,
+        "peak_ram_mb": 1403.671875,
+        "peak_vram_allocated_mb": 263.9853515625,
+        "peak_vram_reserved_mb": 372.0
+      },
+      {
+        "sample_id": "02_macro_pine_droplets",
+        "input_width": 3072,
+        "input_height": 4096,
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          4096,
+          3072
+        ],
+        "depth_min": 0.0,
+        "depth_max": 4.213717937469482,
+        "depth_mean": 0.720086932182312,
+        "depth_std": 1.1317369937896729,
+        "model_load_ms": 181.66240000027756,
+        "preprocess_ms": 111.28610000014305,
+        "h2d_ms": 0.5480999998326297,
+        "inference_ms": 39.55321502685547,
+        "inference_first_ms": 40.24803161621094,
+        "inference_min_ms": 39.47603225708008,
+        "inference_max_ms": 39.56729507446289,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 12.224800000694813,
+        "export_ms": 2509.586600000148,
+        "total_ms": 2673.198815027674,
+        "peak_ram_mb": 1403.671875,
+        "peak_vram_allocated_mb": 251.6982421875,
+        "peak_vram_reserved_mb": 426.0
+      },
+      {
+        "sample_id": "06_architecture_blue_sky",
+        "input_width": 2944,
+        "input_height": 3924,
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          3924,
+          2944
+        ],
+        "depth_min": 0.0,
+        "depth_max": 4.927246570587158,
+        "depth_mean": 1.0796551704406738,
+        "depth_std": 1.318403720855713,
+        "model_load_ms": 181.66240000027756,
+        "preprocess_ms": 108.59000000073138,
+        "h2d_ms": 0.9845999993558507,
+        "inference_ms": 44.737247467041016,
+        "inference_first_ms": 52.35801696777344,
+        "inference_min_ms": 44.57017517089844,
+        "inference_max_ms": 44.79423904418945,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 9.85820000005333,
+        "export_ms": 1619.7742000003927,
+        "total_ms": 1783.9442474675743,
+        "peak_ram_mb": 1403.671875,
+        "peak_vram_allocated_mb": 254.85498046875,
+        "peak_vram_reserved_mb": 426.0
+      },
+      {
+        "sample_id": "19_flash_facecream_portrait",
+        "input_width": 1024,
+        "input_height": 1364,
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          1364,
+          1024
+        ],
+        "depth_min": 0.0,
+        "depth_max": 8.514742851257324,
+        "depth_mean": 2.7089855670928955,
+        "depth_std": 1.7662125825881958,
+        "model_load_ms": 181.66240000027756,
+        "preprocess_ms": 22.81239999956597,
+        "h2d_ms": 0.6021000008331612,
+        "inference_ms": 38.06687927246094,
+        "inference_first_ms": 37.8502082824707,
+        "inference_min_ms": 37.95977783203125,
+        "inference_max_ms": 38.09321594238281,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 2.8909000002386165,
+        "export_ms": 284.68229999998584,
+        "total_ms": 349.0545792730845,
+        "peak_ram_mb": 1403.671875,
+        "peak_vram_allocated_mb": 258.921875,
+        "peak_vram_reserved_mb": 426.0
+      },
+      {
+        "sample_id": "20_flash_dorm_portrait",
+        "input_width": 1024,
+        "input_height": 1364,
+        "actual_model_input_shape": [
+          1,
+          3,
+          686,
+          518
+        ],
+        "raw_depth_shape": [
+          686,
+          518
+        ],
+        "aligned_depth_shape": [
+          1364,
+          1024
+        ],
+        "depth_min": 0.34047365188598633,
+        "depth_max": 5.3060760498046875,
+        "depth_mean": 2.2671449184417725,
+        "depth_std": 1.1883174180984497,
+        "model_load_ms": 181.66240000027756,
+        "preprocess_ms": 22.47920000081649,
+        "h2d_ms": 0.5579999997280538,
+        "inference_ms": 37.57088088989258,
+        "inference_first_ms": 37.38278579711914,
+        "inference_min_ms": 37.24537658691406,
+        "inference_max_ms": 37.607872009277344,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 2.3956000004545785,
+        "export_ms": 337.7116000001479,
+        "total_ms": 400.7152808910396,
+        "peak_ram_mb": 1403.671875,
+        "peak_vram_allocated_mb": 262.93408203125,
+        "peak_vram_reserved_mb": 426.0
+      },
+      {
+        "sample_id": "09_christmas_room",
+        "input_width": 4096,
+        "input_height": 3512,
+        "actual_model_input_shape": [
+          1,
+          3,
+          518,
+          602
+        ],
+        "raw_depth_shape": [
+          518,
+          602
+        ],
+        "aligned_depth_shape": [
+          3512,
+          4096
+        ],
+        "depth_min": 0.0,
+        "depth_max": 8.06816291809082,
+        "depth_mean": 3.076460838317871,
+        "depth_std": 2.213501214981079,
+        "model_load_ms": 181.66240000027756,
+        "preprocess_ms": 124.67190000006667,
+        "h2d_ms": 0.5854999999428401,
+        "inference_ms": 31.27791976928711,
+        "inference_first_ms": 32.09859085083008,
+        "inference_min_ms": 31.25017547607422,
+        "inference_max_ms": 31.290176391601562,
+        "repeat_max_abs_diff": 0.0,
+        "postprocess_ms": 12.904100000014296,
+        "export_ms": 2477.765200000249,
+        "total_ms": 2647.20461976956,
+        "peak_ram_mb": 1424.6875,
+        "peak_vram_allocated_mb": 250.48291015625,
+        "peak_vram_reserved_mb": 426.0
+      }
+    ]
+  }
+}

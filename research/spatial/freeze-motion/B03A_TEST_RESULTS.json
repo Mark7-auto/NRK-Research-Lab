@@ -1,0 +1,112 @@
+{
+  "task": "B-03A freeze-motion checks",
+  "generated_at": "2026-12-16T21:18:24",
+  "out_root": "E:\\NRK-Research-Lab\\outputs\\b03a-freeze-motion",
+  "total": 17,
+  "passed": 17,
+  "failed": 0,
+  "results": [
+    {
+      "name": "01_outputs_exist",
+      "passed": true,
+      "seconds": 0.004,
+      "detail": "15 videos, 1350 frame rows, 21 contact sheets, all required PNG/CSV/JSON present"
+    },
+    {
+      "name": "02_videos_decodable_metadata",
+      "passed": true,
+      "seconds": 0.758,
+      "detail": "15/15 H.264/yuv420p/tv-bt709/30fps/3.0s/no-audio"
+    },
+    {
+      "name": "03_frame_count_90",
+      "passed": true,
+      "seconds": 10.376,
+      "detail": "15/15 decode to exactly 90 frames"
+    },
+    {
+      "name": "04_fps_30",
+      "passed": true,
+      "seconds": 0.797,
+      "detail": "actual fps=30.000 for all videos"
+    },
+    {
+      "name": "05_duration_3s",
+      "passed": true,
+      "seconds": 0.757,
+      "detail": "duration range 3.000..3.000s"
+    },
+    {
+      "name": "06_aspect_ratio",
+      "passed": true,
+      "seconds": 0.0,
+      "detail": "all video aspect ratios match source (within even-rounding tolerance)"
+    },
+    {
+      "name": "07_no_audio",
+      "passed": true,
+      "seconds": 0.819,
+      "detail": "all 15 videos have 0 audio tracks"
+    },
+    {
+      "name": "08_no_black_or_corrupt_frames",
+      "passed": true,
+      "seconds": 0.0,
+      "detail": "frame mean 108.3..143.5, min RGB std 57.0; no all-black/flat frames"
+    },
+    {
+      "name": "09_no_abnormal_duplicates_or_skips",
+      "passed": true,
+      "seconds": 0.028,
+      "detail": "no abnormal duplicate frames (endpoint sub-0.002deg exact duplicate: 10_M1_005 88->89); min frame diff 0.000000; center-crossing spike ratio max 10.17 (known P1 discontinuity, recorded)"
+    },
+    {
+      "name": "10_camera_trajectory_continuous",
+      "passed": true,
+      "seconds": 0.001,
+      "detail": "theta=-cos trajectory, monotonic left->right, max step 0.00974 deg"
+    },
+    {
+      "name": "11_left_right_pose",
+      "passed": true,
+      "seconds": 0.0,
+      "detail": "R_y(-theta) and C=W_anchor-R*W_anchor match CSV; left->center->right signs correct"
+    },
+    {
+      "name": "12_anchor_drift_controlled",
+      "passed": true,
+      "seconds": 0.0,
+      "detail": "max anchor drift 0.0000px over all frames; anchor in frame always"
+    },
+    {
+      "name": "13_exact_center_reference",
+      "passed": true,
+      "seconds": 0.0,
+      "detail": "center reference MAE<= 0.000578, min PSNR 38.48dB, coverage=1.0"
+    },
+    {
+      "name": "14_fixed_safe_crop",
+      "passed": true,
+      "seconds": 0.0,
+      "detail": "fixed centered crop ~1.05x for every frame/variant (even-rounded actual factors); no per-frame reframing"
+    },
+    {
+      "name": "15_inputs_and_depths_unchanged",
+      "passed": true,
+      "seconds": 0.188,
+      "detail": "6 input images and their B-01 depth files unchanged (SHA-256 = manifest/B-02 records)"
+    },
+    {
+      "name": "16_history_not_overwritten",
+      "passed": true,
+      "seconds": 0.002,
+      "detail": "historical 4 files unchanged; existing run refused overwrite; archived first run retained"
+    },
+    {
+      "name": "17_encode_color_diff_recorded",
+      "passed": true,
+      "seconds": 1.681,
+      "detail": "frame45 pre/post-encode color diff recorded and recomputed: max MAE 0.00869 (~2.22/255), max abs 107"
+    }
+  ]
+}

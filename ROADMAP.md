@@ -1,10 +1,10 @@
 # NRK Research Lab 阶段计划表
 
-- 文档版本：V0.1（草案）
+- 文档版本：V0.7（2026-12-16 B-03A 后更新）
 - 创建日期：2026-12-15
 - 状态：`PROPOSED`（待用户审阅批准）
-- 依据：`docs/charter/NRK_Research_Lab_项目章程与技术预研路线_V1.0.md`（2026-12-07）
-- 说明：阶段先后顺序为建议顺序，不构成固定日期承诺。表中“粗估（人日）”是按单人开发的粗略估算，仅用于排期讨论，不是承诺或报价。
+- 依据：`docs/charter/NRK_Research_Lab_项目章程与技术预研路线_V1.0.md`（2026-12-07）；`docs/charter/NRK_Research_Lab_未来规划与执行基线_V1.1.md`（2026-12-15）
+- 说明：阶段先后顺序为建议顺序，不构成固定日期承诺。表中“粗估（人日）”是按单人开发的粗略估算，仅用于排期讨论，不是承诺或报价。2026-12-16 实际进展、B-00 结论与 B-01/B-02/B-02.5/B-02.6 原型结果以 `STATUS.md`、`research/spatial/freeze-motion/` 下文档及 `B01_DEPTH_ESTIMATION_REPORT.md`、`B02_DEPTH_REFINEMENT_REPORT.md`、`B02_REPROJECTION_REPORT.md`、`B025_REPROJECTION_BENCHMARK.md`、`B025_CAMERA_GEOMETRY_AUDIT.md`、`B026_ADAPTIVE_CAMERA_REPORT.md`、`B026_DEPTH_MAPPING_REPORT.md`、`B03A_FREEZE_MOTION_REPORT.md` 为准。
 
 ## 0. 状态标签
 
@@ -49,6 +49,18 @@
 | RL-P0-07 | 项目状态基线与待确认事项 | `PROJECT_STATUS.md`（或更新 `STATUS.md`） | 覆盖章程交付清单；明确区分已实测/文档确认/推测/待验证 | — | 0.5 | `PROPOSED` |
 
 P0 小计（不含等待审批）：约 10 人日，可按批次分批交付。
+
+### 2.1 2026-12-16 实际进展登记（A-01 / B-00）
+
+- **A-01（Windows FP32 与 Android QNN 质量对照）**：阶段已结项。已完成主报告、补充来源与许可记录；未核实/待补事项：06 的 QNN 全量 PLY 缺失（`INSUFFICIENT`）、QNN DLC 上游转换链与 QNN SDK 2.48.0 许可全文未核实、部分第三方依赖许可未核实、QNN context `.bin` 哈希本地不可得。证据与结论以 `F:\ML-SHARP\outputs\quality-compare\QUALITY_COMPARISON_REPORT.md` 与 `STATUS.md` 为准；A-01 阶段未重跑模型、未改代码/权重。
+- **B-00（Freeze Motion 技术选型与授权审计）**：已完成五份文档（`research/spatial/freeze-motion/FREEZE_MOTION_TECHNICAL_RESEARCH.md`、`FREEZE_MOTION_LICENSE_MATRIX.md`、`FREEZE_MOTION_ARCHITECTURE.md`、`FREEZE_MOTION_BENCHMARK_PLAN.md`、`FREEZE_MOTION_B01_PROPOSAL.md`）；用户已批准进入 B-01（2026-12-16）。结论摘要：首选自研单帧 2.5D 路线；深度首选 Depth Anything V2 Small（Apache-2.0）；人像 matte 首期候选 MODNet（Apache-2.0），通用备选 BiRefNet（MIT，数据条款待复核）；没有同时满足授权清晰、8GB 可跑、单图输入的成熟 3DGS 单帧替代。
+- **B-01（单帧深度估计原型）**：已完成并验收（条件通过）。原型 `prototypes/depth-estimation/`；Depth Anything V2 Small FP32 CUDA 六样本运行成功，预热推理中位 31.3–49.5 ms，峰值 VRAM allocated 250.5–264.0 MB，进程 RAM 1.40–1.43 GB；392/518/770 尺度对照与 14/14 验收测试通过；新增磁盘约 8.1 GB（预算 10 GiB 内）；未修改正式项目/ML-SHARP，未上传素材。用户阶段决定：518 默认、770 高质量实验、392 轻量实验；暂不引入独立人物 Matte，不引入新深度模型。报告 `research/spatial/freeze-motion/B01_DEPTH_ESTIMATION_REPORT.md`，证据补充 `B01_EVIDENCE_SUPPLEMENT.md`，测试记录 `outputs/b01-depth/test_results.txt`。
+- **B-02（深度细化与重投影验证）**：已完成，等待用户审阅。独立原型 `prototypes/depth-refinement/`；六样本 × R0–R5 细化 + R0/R3/R4 最小重投影（0/±1/±2/±4°，720p）；自动化测试 14/14 PASS。结论：传统细化未显著改善重投影空洞/撕裂（R3 ±4° 无覆盖 22.11% vs R0 22.01%；R0/R3/R4 差异多在 0.2pp 内），当前相对深度 + 简化 z-buffer 不支持稳定小幅视差，暂不建议直接进入完整 B-04；R3 可保留为实验首选，R4 为保守对照，人物 matte 建议另行评估。报告 `research/spatial/freeze-motion/B02_DEPTH_REFINEMENT_REPORT.md`、`B02_REPROJECTION_REPORT.md`；输出 `outputs/b02-depth-refinement/`（本轮约 0.68 GB，预算 3 GiB 内）；未修改 ML-SHARP/正式项目，未上传私人素材，未下载新模型。
+- **B-02.5（Reprojection Validation，2026-12-16）**：已完成并等待审阅。相机几何审计确认 B-02 实现一致、无确定公式错误；06 anchor 在 720p 下饱和至 Z_far=10 造成 ±4° 大位移/边界外露。合成 S0–S7 与真实六样本 360p/720p、运动带 0.5–6%、R0/R3/R4 对照完成（13/13 测试 PASS，输出 `outputs/b025-reprojection/` 约 132.7 MB）。结论：P0 点采样孔明显；P1 最平衡；P2 覆盖最满但更软/错误覆盖更高；P3 遮挡最保守但遗漏更多；P4 与 P1 几乎等价；R3/R4 改善仅约 0.16–0.48pp；当前相对深度 + 简化 z-buffer 仅在约 0.5%–2% 基线支持下限很小视差，不支持稳定视差，不建议直接进入完整 B-04。报告 `research/spatial/freeze-motion/B025_REPROJECTION_BENCHMARK.md`、`B025_CAMERA_GEOMETRY_AUDIT.md`；B-01 证据补充 `B01_EVIDENCE_SUPPLEMENT.md` 已补齐。
+- **B-02.6（自适应虚拟摄影机与深度标定，2026-12-16）**：已完成并等待审阅。独立原型 `prototypes/adaptive-camera/`；A0–A4 / D0–D4 审计（06/10/09）与六样本阶段结果：主方案 **S2 = A1（中心 50% 深度中位）+ D3_LOG（P2/P98 对数压缩）+ P1 Bilinear Splatting**；自适应目标视差（0.25%–3%）下 1% 六样本总无覆盖最大 0.238%、内部最大 0.197%，固定 ±4° S2 总无覆盖 15.06%–17.41%（实际相对视差 44.3%）；1.05× 固定居中裁切仅减少边界外露（0.281%→0.018%），内部无覆盖基本不变（0.129%→0.119%）；518 默认、770 仅实验；06/10/19 的 13 帧序列平均总无覆盖 0.09%–0.18%、锚点漂移 0；14/14 测试 PASS。结论：约 0.5%–2% 目标视差（推荐 1%）+ 可选 1.05× 安全裁切可在有限范围支持小幅视差；**本轮不进入完整 B-04、不宣称完整渲染质量**。报告 `research/spatial/freeze-motion/B026_ADAPTIVE_CAMERA_REPORT.md`、`B026_DEPTH_MAPPING_REPORT.md`；参数/汇总 `B026_PARAMETERS.json`、`B026_CAMERA_BENCHMARK.csv`、`B026_ANCHOR_COMPARISON.csv`、`B026_MAPPING_COMPARISON.csv`；测试 `B026_TEST_RESULTS.json/.txt`；输出与图件（含私人内容）`outputs/b026-adaptive-camera/`（约 28.4 MB）；B-02.5 口径补证 `B025_EVIDENCE_SUPPLEMENT.md`，B-01 证据 `B01_EVIDENCE_SUPPLEMENT.md`。
+- **B-03A（首版 Freeze Motion 可观看原型，2026-12-16）**：已完成并等待用户观看验收。独立原型 `prototypes/freeze-motion-preview/`（固定 B-02.6 的 S2 = A1 + D3_LOG + P1；720p 深度平面；1.05× 固定居中裁切——不是安全区自动推导）；15 条 3 s / 30 fps / H.264 yuv420p BT.709 / 无音轨 MP4（10/19/06 × 0.5%/1%/1.5%/2% + 02/09/20 × 1%），离线 viewer、中心 0° 参考、诊断图、关键帧、接触表；**17/17 测试 PASS**。实测可见视差 0.5247–0.5261% / 1.0493–1.0523% / 1.5768–1.5870% / 2.0988–2.1081%；中心参考 PSNR≥38.48 dB、锚点漂移 0 px；裁切后最大无覆盖 0.415%；单条 29.0–48.4 s（CPU 渲染 214.7–349.2 ms/帧），15 条 5.35 MB，进程峰值内存 860–1048 MB；首轮保留于 `outputs/b03a-freeze-motion_run1/`。已知 P1 在 θ 过零的帧 44→45 离散尖峰（最高约邻帧中位数的 10.2×）未修复，报告 §5.3 记录；不是模型能力证明、不是自由运镜、无音频/补洞/人物 matte/完整 B-04，未修改 ML-SHARP 或正式 NRK，未新增模型/依赖，未上传素材，未提交 Git。报告 `research/spatial/freeze-motion/B03A_FREEZE_MOTION_REPORT.md`、`B03A_VISUAL_REVIEW_CHECKLIST.md`、`B03A_GIT_STATUS.md`；输出 `outputs/b03a-freeze-motion/`（约 159.9 MB）。
+- **B-03A 之后门禁**：B-02、B-02.5、B-02.6、B-03A 均已完成并停止；**不自动进入 B-03B、B-04、B-05 或人物 matte 开发**，后续方向与范围由用户审阅报告/观看四条优先视频后决定；不新增模型/依赖，不把相对深度当作几何真值，不把无覆盖比例等同于深度误差；输出与图件中的私人内容仅本地保存、不得提交 Git 或上传第三方平台。
+- 本文件原有 RL-P0 任务表仍为初始计划；与 B-00 重叠的审计内容已由上述文档部分覆盖，实际状态以 `STATUS.md` 及各研究文档为准，未改动其他阶段条目。
 
 ## 3. P1 Live Analyzer 设计与轻量原型（细化）
 
@@ -190,4 +202,6 @@ P6 小计：约 12.5 人日。
 2. 是否批准立即开始 P0 审计（仅文档/上游调研，无大型下载、无安装）？
 3. 是否优先同时推进 ML-SHARP S1 待办（如 RL-S1-01 大图降采样），还是等 P0/P1 有结论后再排？
 4. 后续安装依赖（FFmpeg/ExifTool/OpenCV 等）与下载模型需逐项批准；请确认审批方式。
-5. 手机何时可连接（供 RL-S1-07/08/09/10 真机验证）？
+5. B-02 / B-02.5 / B-02.6 报告与原型审阅结论；是否批准后续 B-03/B-04，是否另立人物 matte 工单。
+6. B-03A 四条优先视频（`10_M2_010`、`10_M4_020`、`19_M2_010`、`06_M2_010`）的观感验收：1.0% 是否足够自然、1.5% 是否更合适、2.0% 首个失效模式；θ 过零尖峰是否需在下一阶段处理；是否继续人物 matte/背景补全/完整渲染方向。
+7. 手机何时可连接（供 RL-S1-07/08/09/10 真机验证）？

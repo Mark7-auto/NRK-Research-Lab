@@ -1,0 +1,6 @@
+# Python 3.12 win_amd64 (B-01 isolated venv E:\NRK-Research-Lab\.venv\b01-depth)
+torch==2.8.0+cu128
+transformers==4.57.6
+safetensors==0.8.0
+pillow==13.0.0
+numpy==2.5.5

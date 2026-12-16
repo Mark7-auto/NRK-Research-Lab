@@ -36,3 +36,14 @@ logs/
 # 操作系统文件
 .DS_Store
 Thumbs.db
+
+# 私人研究图像与导出媒体仅进入独立离线备份
+*.png
+*.webp
+*.jpg
+*.jpeg
+*.heic
+*.mp4
+*.mov
+*.npy
+*.npz
