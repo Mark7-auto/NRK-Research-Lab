@@ -122,6 +122,11 @@ class PlyPreviewServer(private val context: Context) {
                             ?: return sendText(socket, 404, "not found")
                         sendBytes(socket, "application/javascript; charset=utf-8", body, headOnly)
                     }
+                    "/virtual-camera.js" -> {
+                        val body = readAsset("viewer/virtual-camera.js")
+                            ?: return sendText(socket, 404, "not found")
+                        sendBytes(socket, "application/javascript; charset=utf-8", body, headOnly)
+                    }
                     "/settings.json" -> sendBytes(
                         socket, "application/json; charset=utf-8", settingsBody, headOnly
                     )

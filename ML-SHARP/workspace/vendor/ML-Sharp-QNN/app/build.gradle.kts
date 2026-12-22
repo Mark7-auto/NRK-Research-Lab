@@ -26,8 +26,8 @@ android {
         applicationId = "com.sharp.qnn"
         minSdk = 31
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.2"
+        versionCode = 4
+        versionName = "1.3.0-preview"
 
         ndk {
             abiFilters += "arm64-v8a"

@@ -159,7 +159,7 @@ class PipelineManager(
                 // 4. Stage 0: decode the image (prepImage)
                 val imageRaw = File(workDir, "image.raw")
                 val meta = runStage(0) {
-                    QnnJni.prepImage(inputFile.absolutePath, imageRaw.absolutePath)
+                    prepareImage(inputFile, imageRaw)
                 } ?: run {
                     fail(MsgKey.ERR_PREP_NULL)
                     return@withContext Result.failure(IOException("prepImage failed"))

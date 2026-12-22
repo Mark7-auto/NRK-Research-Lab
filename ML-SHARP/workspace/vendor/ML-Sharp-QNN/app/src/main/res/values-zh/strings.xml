@@ -53,6 +53,8 @@
     <string name="home_export_after_done">推理完成后可导出 PLY</string>
     <string name="home_preview_3d">预览 3D</string>
     <string name="preview_title">3D 预览</string>
+    <string name="preview_hide_controls">隐藏工具栏</string>
+    <string name="preview_show_controls">显示工具栏</string>
     <string name="preview_close">关闭</string>
     <string name="preview_loading">正在准备预览…</string>
     <string name="preview_no_ply">还没有可预览的 PLY, 请先运行推理</string>

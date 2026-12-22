@@ -423,10 +423,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             // File size
             val size = bytes.size.toLong()
 
-            // EXIF focal length (JPEG only)
+            // Read focal length from the original, before HEIF conversion.
             var focal: Float? = null
             var focal35mm: Float? = null
-            if (format == "JPEG" || format == "JPG") {
+            if (format in setOf("JPEG", "JPG", "HEIF", "HEIC")) runCatching {
                 val exif = ExifInterface(java.io.ByteArrayInputStream(bytes))
                 val focalVal = exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0)
                 if (focalVal > 0.0) focal = focalVal.toFloat()

@@ -53,6 +53,8 @@
     <string name="home_export_after_done">PLY can be exported after inference completes</string>
     <string name="home_preview_3d">Preview 3D</string>
     <string name="preview_title">3D Preview</string>
+    <string name="preview_hide_controls">Hide controls</string>
+    <string name="preview_show_controls">Show controls</string>
     <string name="preview_close">Close</string>
     <string name="preview_loading">Preparing preview…</string>
     <string name="preview_no_ply">No PLY available yet; run inference first</string>

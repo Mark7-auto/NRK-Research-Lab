@@ -5,6 +5,12 @@ import android.graphics.Color as AndroidColor
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -64,6 +70,9 @@ fun PlyPreviewDialog(
         }
     }
 
+    var controlsVisible by remember(url) { mutableStateOf(true) }
+    var viewer by remember(url) { mutableStateOf<WebView?>(null) }
+
     DisposableEffect(Unit) {
         onDispose { server.stop() }
     }
@@ -110,6 +119,7 @@ fun PlyPreviewDialog(
                                     loading = false
                                 }
                             }
+                            viewer = this
                             loadUrl(url)
                         }
                     },
@@ -131,7 +141,35 @@ fun PlyPreviewDialog(
                 )
             }
 
-            IconButton(
+            if (url != null && !loading) {
+                // Keep the edge handle outside the WebView so it survives hiding the entire dock.
+                Box(
+                    modifier = Modifier
+                        .align(BiasAlignment(1f, -0.42f))
+                        .size(44.dp, 52.dp)
+                        .clickable(role = Role.Button) {
+                            controlsVisible = !controlsVisible
+                            viewer?.evaluateJavascript(
+                                "document.documentElement.classList.toggle('nrk-collapsed', ${!controlsVisible}); window.__nrkControls?.resetJoystick()", null
+                            )
+                        },
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Icon(
+                        imageVector = if (controlsVisible) Icons.Filled.KeyboardArrowRight
+                            else Icons.Filled.KeyboardArrowLeft,
+                        contentDescription = stringResource(
+                            if (controlsVisible) R.string.preview_hide_controls else R.string.preview_show_controls
+                        ),
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp, 44.dp)
+                            .background(Color(0x66000000), RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                            .padding(horizontal = 3.dp)
+                    )
+                }
+            }
+
+            if (controlsVisible) IconButton(
                 onClick = onDismiss,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
