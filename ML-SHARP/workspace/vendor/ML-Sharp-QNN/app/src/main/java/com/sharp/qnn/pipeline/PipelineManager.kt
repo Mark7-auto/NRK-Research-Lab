@@ -413,7 +413,7 @@ class PipelineManager(
 
     private fun hasQnnModels(): Boolean = ModelType.coreTypes.all { type ->
         val model = modelStore.getModel(type)
-        model != null && (model.format == ModelFormat.BIN || model.status == ModelStatus.COMPILED)
+        model?.readyForPipeline == true
     }
 
     private fun isQnnDevice(): Boolean {

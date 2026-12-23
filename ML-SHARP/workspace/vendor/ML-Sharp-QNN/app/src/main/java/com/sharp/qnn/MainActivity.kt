@@ -33,13 +33,21 @@ class MainActivity : ComponentActivity() {
             if (!testPly.isNullOrBlank()) {
                 setContent {
                     val plyFile = remember { File(testPly) }
-                    PlyPreviewDialog(plyFile = plyFile, onDismiss = { finish() })
+                    PlyPreviewDialog(plyFile = plyFile, benchmark = true, onDismiss = { finish() })
                 }
                 return
             }
         }
         setContent {
-            SHARPApp()
+            val demo = remember { File(filesDir, "bench.ply") }
+            val showDemo = remember { androidx.compose.runtime.mutableStateOf(
+                BuildConfig.DEBUG && packageName == "com.sharp.qnn.lab" && demo.isFile && !intent.hasExtra("sharp_test_image")
+            ) }
+            if (showDemo.value) {
+                PlyPreviewDialog(plyFile = demo, onDismiss = { showDemo.value = false })
+            } else {
+                SHARPApp()
+            }
         }
         if (BuildConfig.DEBUG) {
             intent?.getStringExtra("sharp_test_image")?.takeIf { it.isNotBlank() }?.let(::startDebugPipelineTest)

@@ -561,7 +561,7 @@ fun HomeScreen(
     val ortReady = (context.applicationContext as SHARPApplication).pipelineManager.hasOrtModels()
     val qnnReady = ModelType.coreTypes.all { type ->
         val model = models[type]
-        model != null && (model.format == ModelFormat.BIN || model.status == ModelStatus.COMPILED)
+        model?.readyForPipeline == true
     }
     val canRun = (qnnReady || ortReady) && !pipelineState.isRunning && selectedImageUri != null
 

@@ -23,7 +23,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Minimal loopback HTTP server for the PLY preview. WebView blocks file:// fetches, so the
  * viewer page and the PLY file are served over 127.0.0.1 instead.
  */
-class PlyPreviewServer(private val context: Context) {
+class PlyPreviewServer(
+    private val context: Context,
+    private val mode: FillMode = FillMode.COVER,
+    private val benchmark: Boolean = false,
+    private val onLayer: (Boolean) -> Unit = {}
+) {
 
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
@@ -69,20 +74,32 @@ class PlyPreviewServer(private val context: Context) {
     }
 
     private fun acceptLoop(socket: ServerSocket, plyFile: File) {
+        // Both the renderer and calibration reader must see the same immutable vertex list.
+        val layer = lazy {
+            val result = when {
+                mode == FillMode.RAW -> null
+                context.packageName == "com.sharp.qnn.lab" || com.sharp.qnn.BuildConfig.DEVICE_FILL -> SpatialLayer.generate(plyFile, benchmark, mode)
+                else -> SpatialLayer.load(plyFile)
+            }
+            android.os.Handler(context.mainLooper).post {
+                if (running.get() && !socket.isClosed) onLayer(result != null)
+            }
+            result
+        }
         while (running.get()) {
             val client = try {
                 socket.accept()
             } catch (e: IOException) {
                 break
             }
-            Thread({ serve(client, plyFile) }, "ply-preview-client").apply {
+            Thread({ serve(client, plyFile, layer) }, "ply-preview-client").apply {
                 isDaemon = true
                 start()
             }
         }
     }
 
-    private fun serve(client: Socket, plyFile: File) {
+    private fun serve(client: Socket, plyFile: File, layer: Lazy<SpatialLayer?>) {
         try {
             client.use { socket ->
                 socket.soTimeout = 10_000
@@ -130,7 +147,7 @@ class PlyPreviewServer(private val context: Context) {
                     "/settings.json" -> sendBytes(
                         socket, "application/json; charset=utf-8", settingsBody, headOnly
                     )
-                    "/scene.ply" -> sendFile(socket, plyFile, headOnly)
+                    "/scene.ply" -> sendFile(socket, plyFile, headOnly, layer.value)
                     else -> sendText(socket, 404, "not found")
                 }
             }
@@ -291,13 +308,13 @@ class PlyPreviewServer(private val context: Context) {
         out.flush()
     }
 
-    private fun sendFile(socket: Socket, file: File, headOnly: Boolean) {
+    private fun sendFile(socket: Socket, file: File, headOnly: Boolean, layer: SpatialLayer?) {
         if (!file.isFile) return sendText(socket, 404, "not found")
-        val length = file.length()
+        val length = layer?.length ?: file.length()
         val out = socket.getOutputStream()
-        writeHeaders(out, 200, "application/octet-stream", length)
+        writeHeaders(out, 200, "application/octet-stream", length, layer)
         if (!headOnly) {
-            FileInputStream(file).use { input ->
+            if (layer != null) layer.send(file, out) else FileInputStream(file).use { input ->
                 val buffer = ByteArray(64 * 1024)
                 while (true) {
                     val read = input.read(buffer)
@@ -309,12 +326,13 @@ class PlyPreviewServer(private val context: Context) {
         out.flush()
     }
 
-    private fun writeHeaders(out: OutputStream, code: Int, contentType: String, length: Long) {
+    private fun writeHeaders(out: OutputStream, code: Int, contentType: String, length: Long, layer: SpatialLayer? = null) {
         val status = if (code == 200) "200 OK" else "$code Not Found"
         val header = buildString {
             append("HTTP/1.1 ").append(status).append("\r\n")
             append("Content-Type: ").append(contentType).append("\r\n")
             append("Content-Length: ").append(length).append("\r\n")
+            if (layer != null) append("X-Spatial-Push: ").append(layer.pushCap).append("\r\n")
             append("Cache-Control: no-store\r\n")
             append("Connection: close\r\n")
             append("\r\n")
@@ -322,3 +340,4 @@ class PlyPreviewServer(private val context: Context) {
         out.write(header.toByteArray(Charsets.ISO_8859_1))
     }
 }
+

@@ -55,10 +55,26 @@ import java.io.File
 @Composable
 fun PlyPreviewDialog(
     plyFile: File,
+    benchmark: Boolean = false,
     onDismiss: () -> Unit
 ) {
+    val lab = LocalContext.current.packageName == "com.sharp.qnn.lab"
+    var compensate by remember(plyFile) { mutableStateOf(if (lab) FillMode.COVER else FillMode.LIGHT) }
+    val modes = if (lab) FillMode.entries.toList() else listOf(FillMode.LIGHT, FillMode.RAW, FillMode.COVER)
+    androidx.compose.runtime.key(plyFile, plyFile.lastModified(), compensate) {
+        PreviewContent(plyFile, benchmark, lab, compensate, { compensate = modes[(modes.indexOf(compensate)+1)%modes.size] }, onDismiss)
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun PreviewContent(
+    plyFile: File, benchmark: Boolean, lab: Boolean, compensate: FillMode,
+    toggle: () -> Unit, onDismiss: () -> Unit
+) {
     val context = LocalContext.current
-    val server = remember { PlyPreviewServer(context) }
+    var active by remember { mutableStateOf<Boolean?>(null) }
+    val server = remember { PlyPreviewServer(context, compensate, benchmark) { active = it } }
     var loading by remember { mutableStateOf(true) }
 
     val url = remember(plyFile.absolutePath, plyFile.lastModified()) {
@@ -74,7 +90,10 @@ fun PlyPreviewDialog(
     var viewer by remember(url) { mutableStateOf<WebView?>(null) }
 
     DisposableEffect(Unit) {
-        onDispose { server.stop() }
+        onDispose {
+            server.stop()
+            viewer?.apply { stopLoading(); destroy() }
+        }
     }
 
     Dialog(
@@ -113,10 +132,17 @@ fun PlyPreviewDialog(
                             }
                             isVerticalScrollBarEnabled = false
                             isHorizontalScrollBarEnabled = false
+                            keepScreenOn = benchmark
                             overScrollMode = WebView.OVER_SCROLL_NEVER
                             webViewClient = object : WebViewClient() {
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     loading = false
+                                    if (view != null && context.packageName == "com.sharp.qnn.lab" &&
+                                        benchmark &&
+                                        (plyFile == File(context.filesDir, "bench.ply") ||
+                                            plyFile == File(context.cacheDir, "sharp_work/output.ply"))) {
+                                        runSpatialBenchmark(view)
+                                    }
                                 }
                             }
                             viewer = this
@@ -169,6 +195,19 @@ fun PlyPreviewDialog(
                 }
             }
 
+            if ((lab || com.sharp.qnn.BuildConfig.DEVICE_FILL) && controlsVisible && !loading && url != null) {
+                val label = when {
+                    compensate == FillMode.RAW -> "原始模型"
+                    active == null -> "分析空间层…"
+                    active == true -> compensate.title
+                    else -> "原始模型 · 未补点"
+                }
+                Text(label, color = Color.White, modifier = Modifier.align(Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.statusBars).padding(12.dp)
+                    .background(Color(0xA6253346), RoundedCornerShape(20.dp))
+                    .clickable(enabled = compensate == FillMode.RAW || active != null, onClick = toggle)
+                    .padding(horizontal = 14.dp, vertical = 10.dp))
+            }
             if (controlsVisible) IconButton(
                 onClick = onDismiss,
                 modifier = Modifier

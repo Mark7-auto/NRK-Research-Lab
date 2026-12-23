@@ -87,6 +87,11 @@ data class ModelEntry(
 ) {
 
     /** The .bin path actually loaded at runtime (compiled artifact first, raw .bin second) */
+    // A complete DLC set can enter the existing first-run compilation stage.
+    val readyForPipeline: Boolean get() = status != ModelStatus.COMPILING &&
+        (format == ModelFormat.BIN || (format == ModelFormat.DLC &&
+            (status == ModelStatus.UNCOMPILED || status == ModelStatus.COMPILED)))
+
     val runtimeBinPath: String? get() = compiledBinPath ?: sourcePath.takeIf { format == ModelFormat.BIN }
 
     /** Serialize to JSON */

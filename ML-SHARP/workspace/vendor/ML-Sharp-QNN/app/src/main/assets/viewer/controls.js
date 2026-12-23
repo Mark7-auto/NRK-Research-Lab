@@ -77,7 +77,6 @@ function setupControls(viewer, cameraManager, canvas) {
         '<div id="nrk-dock">',
         '  <div id="nrk-tools">',
         '    <button id="nrk-route" type="button"></button>',
-        '    <button id="nrk-auto-toggle" type="button"></button>',
         '    <button id="nrk-gyro-toggle" type="button"></button>',
         '    <button id="nrk-intensity-toggle" type="button"></button>',
         '    <button id="nrk-recenter" type="button"></button>',
@@ -95,7 +94,6 @@ function setupControls(viewer, cameraManager, canvas) {
     const joystickToggle = document.getElementById('nrk-joystick-toggle');
     const modeToggle = document.getElementById('nrk-mode-toggle');
     const routeButton = document.getElementById('nrk-route');
-    const autoToggle = document.getElementById('nrk-auto-toggle');
     const gyroToggle = document.getElementById('nrk-gyro-toggle');
     const intensityToggle = document.getElementById('nrk-intensity-toggle');
     const recenterButton = document.getElementById('nrk-recenter');
@@ -161,7 +159,8 @@ function setupControls(viewer, cameraManager, canvas) {
     }
 
     function hintText() {
-        if (controller.route !== 'orbit') return '上下滑进退 · 左右微调 · 关闭自动可定格';
+        if (controller.route === 'slide') return '左右滑动平移';
+        if (controller.route !== 'orbit') return '上下滑进退 · 左右微调';
         if (compactHint()) {
             return singleMode === 'pan'
                 ? '单指平移 · 双指缩放/平移 · 摇杆移动'
@@ -190,9 +189,6 @@ function setupControls(viewer, cameraManager, canvas) {
         modeToggle.hidden = flying;
         modeToggle.textContent = singleMode === 'rotate' ? '单指: 旋转' : '单指: 平移';
 
-        autoToggle.textContent = controller.autoEnabled ? '自动运镜: 开' : '自动运镜: 关';
-        autoToggle.classList.toggle('nrk-on', controller.autoEnabled);
-        autoToggle.setAttribute('aria-pressed', controller.autoEnabled ? 'true' : 'false');
 
         if (controller.gyroEnabled && controller.sensorAvailable) gyroToggle.textContent = '陀螺仪: 开';
         else if (controller.gyroEnabled && controller.sensorReason === 'interrupted') gyroToggle.textContent = '陀螺仪: 中断';
@@ -318,6 +314,7 @@ function setupControls(viewer, cameraManager, canvas) {
             if (!controller.hasSensorData) {
                 controller.setSensorAvailability(false, 'no-events');
                 controller.setGyroEnabled(false);
+                controller.setAutoEnabled(true);
                 detachSensor();
                 stopSensorWatch();
                 refreshButtons();
@@ -332,6 +329,7 @@ function setupControls(viewer, cameraManager, canvas) {
         pendingResumeZero = false;
         detachSensor();
         controller.setGyroEnabled(false);
+        controller.setAutoEnabled(true);
         refreshButtons();
     }
 
@@ -398,20 +396,6 @@ function setupControls(viewer, cameraManager, canvas) {
         showHint(2600);
     });
 
-    autoToggle.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const next = !controller.autoEnabled;
-        controller.setAutoEnabled(next);
-        if (next) {
-            window.clearTimeout(sensorProbeTimer);
-            stopSensorWatch();
-            pendingResumeZero = false;
-            detachSensor();
-        }
-        refreshButtons();
-        showHint(1900, next ? '自动运镜已开启' : '自动运镜已关闭');
-    });
 
     gyroToggle.addEventListener('click', onGyroClick);
 
@@ -855,10 +839,12 @@ function setupControls(viewer, cameraManager, canvas) {
             vertexStart += el.count * el.stride;
         }
         const vCount = vertex.count;
-        const desired = Math.min(maxPoints, vCount);
+        const cap = Number(res.headers.get("X-Spatial-Push"));
+        const baseCount = cap > 0 && vCount > 1179648 ? 1179648 : vCount;
+        const desired = Math.min(maxPoints, baseCount);
         const sampleIndices = new Int32Array(desired);
         for (let i = 0; i < desired; i++) {
-            sampleIndices[i] = Math.floor((i + 0.5) * vCount / desired);
+            sampleIndices[i] = Math.floor((i + ((Math.imul(i+1, 2654435761) >>> 0) / 4294967296)) * baseCount / desired);
         }
 
         // streaming reader with bounded buffer: only bytes around sample points are kept
@@ -928,18 +914,18 @@ function setupControls(viewer, cameraManager, canvas) {
                 out[i * 3 + 1] = -out[i * 3 + 1];
             }
         }
-        return { points: out.subarray(0, count * 3), vertexCount: vCount, headerBytes: headerEnd };
+        return { points: out.subarray(0, count * 3), cap, vertexCount: vCount, headerBytes: headerEnd };
     }
 
     const plyUrl = new URL('./scene.ply', location.href).href;
     sampleInfo.url = plyUrl;
     sampleInfo.status = 'loading';
-    loadPlySamples(plyUrl, PLY_SAMPLE_POINTS).then(({ points, vertexCount }) => {
+    loadPlySamples(plyUrl, PLY_SAMPLE_POINTS).then(({ points, vertexCount, cap }) => {
         sampleInfo.vertexCount = vertexCount;
         sampleInfo.pointCount = points.length / 3;
         sampleInfo.status = 'ready';
         sampleInfo.source = 'ply';
-        controller.setSamples(points);
+        controller.setSamples(points, cap);
     }).catch((err) => {
         sampleInfo.status = 'failed';
         sampleInfo.error = String(err && err.message ? err.message : err);
@@ -961,7 +947,6 @@ function setupControls(viewer, cameraManager, canvas) {
             '<div class="control-item"><span class="control-action">左下角摇杆</span><span class="control-key">前后左右移动</span></div>',
             '<div class="control-item"><span class="control-action">摇杆显示</span><span class="control-key">左下角按钮切换</span></div>',
             '<div class="control-item"><span class="control-action">单指模式</span><span class="control-key">左下角按钮切换旋转/平移</span></div>',
-            '<div class="control-item"><span class="control-action">自动运镜</span><span class="control-key">左下角“自动运镜”按钮开关</span></div>',
             '<div class="control-item"><span class="control-action">陀螺仪浏览</span><span class="control-key">左下角“陀螺仪”按钮开关</span></div>',
             '<div class="control-item"><span class="control-action">陀螺仪模式</span><span class="control-key">左下角按钮切换空间环绕/原地旋转</span></div>',
             '<div class="control-item"><span class="control-action">陀螺仪校准</span><span class="control-key">左下角“重新校准”按钮</span></div>',
@@ -980,7 +965,7 @@ function setupControls(viewer, cameraManager, canvas) {
             '<div class="control-item"><span class="control-action">右键拖动</span><span class="control-key">平移视角</span></div>',
             '<div class="control-item"><span class="control-action">滚轮</span><span class="control-key">缩放</span></div>',
             '<div class="control-item"><span class="control-action">左下角摇杆</span><span class="control-key">W/A/S/D 移动</span></div>',
-            '<div class="control-item"><span class="control-action">自动运镜 / 陀螺仪 / 强度 / 回中</span><span class="control-key">左下角按钮</span></div>',
+            '<div class="control-item"><span class="control-action">陀螺仪 / 强度 / 回中</span><span class="control-key">左下角按钮</span></div>',
             '<div class="control-item"><span class="control-action">空间环绕 / 原地旋转 / 重新校准</span><span class="control-key">开启陀螺仪后左下角切换</span></div>'
         ].join('');
     }
@@ -988,3 +973,5 @@ function setupControls(viewer, cameraManager, canvas) {
     refreshButtons();
     showHint(5200);
 }
+
+

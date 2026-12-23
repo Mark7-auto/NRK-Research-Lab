@@ -28,6 +28,20 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "1.3.0-preview"
+        manifestPlaceholders["sharpLabel"] = "@string/app_name"
+        val lab = providers.gradleProperty("spatialLab").orNull == "true"
+        val preview = providers.gradleProperty("spatialPreview").orNull == "true"
+        buildConfigField("boolean", "DEVICE_FILL", (lab || preview).toString())
+        if (preview && !lab) {
+            versionCode = 9
+            versionName = "1.4.1-preview"
+        }
+        if (lab) {
+            applicationId = "com.sharp.qnn.lab"
+            manifestPlaceholders["sharpLabel"] = "Spatial Lab 1.4.3"
+            versionCode = 9
+            versionName = "1.4.3-lab"
+        }
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -128,3 +142,4 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+

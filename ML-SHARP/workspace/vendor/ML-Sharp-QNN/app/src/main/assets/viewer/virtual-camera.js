@@ -5,7 +5,7 @@ export const MIN_DIST = 0.05;
 export const MAX_DIST = 5000;
 export const ROT_DEG_PER_PX = 0.16;
 
-export const ROUTES = { orbit: '环绕', push: '推进', low: '低飞', rise: '升起' };
+export const ROUTES = { orbit: '环绕', push: '推进', low: '低飞', rise: '升起', slide: '横移' };
 const FLIGHT_RANGE = { light: .23, natural: .40, strong: .58 };
 
 // Conservative depth scale from visible splats. Avoid using the fixed orbit radius.
@@ -20,6 +20,32 @@ export function flightDepth(samples, pose, view) {
     depths.sort((a,b) => a-b);
     return Math.min(depths[Math.floor(depths.length * .05)], 1.3 * depths[Math.floor(depths.length * .01)]);
 }
+
+// Sparse geometry fallback for mobile. These limits do not measure WebGL opacity.
+export function sceneLimits(samples, pose, view) {
+    const bins = Array.from({length: 12*12}, () => []);
+    let count = 0;
+    for (let i=0; samples && i+2<samples.length; i+=3) {
+        const p = projectPoint(pose, view, samples[i], samples[i+1], samples[i+2]);
+        if (!p || !(Math.abs(p.u)<1 && Math.abs(p.v)<1 && Number.isFinite(p.depth))) continue;
+        bins[Math.floor((p.v+1)*6)*12 + Math.floor((p.u+1)*6)].push(p.depth);
+        count++;
+    }
+    function risk(lo, hi) {
+        let score=0;
+        for (let y=0;y<12;y++) for(let x=lo;x<hi;x++) {
+            const a=bins[y*12+x];
+            if(a.length<4) { score++; continue; }
+            a.sort((a,b)=>a-b);
+            const spread=Math.log(a[Math.floor(.85*a.length)]/a[Math.floor(.15*a.length)]);
+            score+=clamp((spread-.08)/.45,0,1);
+        }
+        return score/(12*(hi-lo));
+    }
+    const span = v => .09-.06*v;
+    return {count, push:.50-.32*risk(0,12), left:span(risk(0,3)), right:span(risk(9,12))};
+}
+
 
 export const AUTO_PERIOD_SEC = 6;
 export const AUTO_PRESETS = ['light', 'natural', 'strong'];
@@ -359,6 +385,7 @@ export class VirtualCamera {
         this.samples = options.samples || null;
         this.route = 'orbit';
         this.nearDepth = flightDepth(this.samples, this.initialPose, this.view);
+        this.limits = sceneLimits(this.samples, this.initialPose, this.view);
         this.progress = 0;
         this.travelSign = 1;
         this.steering = 0;
@@ -544,11 +571,17 @@ export class VirtualCamera {
             this.setGyroEnabled(false);
             this.gyroFade = null;
         }
+        if (route === 'slide' || this.route === 'slide') {
+            this.progress = route === 'slide' ? .5 : 0;
+            this.steering = 0;
+            this.travelSign = 1;
+        }
         this.route = route;
     }
 
     scrub(delta, turn = 0) {
         if (this.route === 'orbit') return;
+        if (this.route === 'slide' && turn) delta = turn;
         this.progress = clamp(this.progress + delta, 0, 1);
         this.steering = clamp(this.steering + turn, -1, 1);
         if (delta) this.travelSign = Math.sign(delta);
@@ -577,7 +610,15 @@ export class VirtualCamera {
         }
         const pose = clonePose(this.initialPose);
         const f = forwardVec(pose.angles), r = rightVec(pose.angles), up = upVec(f, r);
-        const distance = this.nearDepth * FLIGHT_RANGE[this.preset] * this.progress;
+        const strength = FLIGHT_RANGE[this.preset] / FLIGHT_RANGE.strong;
+        if (this.route === 'slide') {
+            const offset = 2*this.progress - 1;
+            const limit = offset < 0 ? this.limits.left : this.limits.right;
+            const side = offset * limit * this.nearDepth * strength;
+            for (const [i,key] of ['x','y','z'].entries()) pose.position[key] += r[i]*side;
+            return pose;
+        }
+        const distance = Math.min(this.pushCap ?? Infinity, this.nearDepth * this.limits.push) * strength * this.progress;
         const { tanH, tanV } = viewTans(this.view);
         const slope = this.route === 'low' ? -.24 : this.route === 'rise' ? .32 : 0;
         const height = distance * slope * Math.min(tanV, .65);
@@ -590,8 +631,10 @@ export class VirtualCamera {
         return pose;
     }
 
-    setSamples(samples) {
+    setSamples(samples, cap = 0) {
+        this.pushCap = Number.isFinite(cap) && cap > 0 ? cap : Infinity;
         this.nearDepth = flightDepth(samples, this.initialPose, this.view);
+        this.limits = sceneLimits(samples, this.initialPose, this.view);
         if (!this.nearDepth) this.setRoute('orbit');
         this.samples = samples || null;
         this.calibrationDirty = true;
@@ -615,6 +658,7 @@ export class VirtualCamera {
         this.horizontalFov = h;
         if (this.route !== 'orbit') this._blendRoute();
         this.nearDepth = flightDepth(this.samples, this.initialPose, this.view);
+        this.limits = sceneLimits(this.samples, this.initialPose, this.view);
         if (!this.nearDepth) this.setRoute('orbit');
         this.calibrationDirty = true;
         this.gyroCalibrationDirty = true;
@@ -839,7 +883,8 @@ export class VirtualCamera {
     recenter() {
         if (this.route !== 'orbit') {
             this._blendRoute();
-            this.progress = this.steering = this.autoIdleTimer = 0;
+            this.progress = this.route === 'slide' ? .5 : 0;
+            this.steering = this.autoIdleTimer = 0;
             this.travelSign = 1;
             return;
         }
@@ -1207,3 +1252,5 @@ export class VirtualCamera {
         writePoseToCamera(this.currentPose, camera);
     }
 }
+
+
