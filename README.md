@@ -1,5 +1,9 @@
 # NRK Research Lab
 
+[NRK Spatial Android 1.4.1-preview 源码与说明](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.1-preview)
+
+以下为早期研究记录。
+
 独立技术研究、技术储备与原型验证项目。本仓库只保存研究文档、经批准的原型和可复现的实验记录；NRK 正式 Android / Web 代码不在本仓库内，也不会被本仓库直接修改。
 
 ## 当前状态（2026-12-15）
