@@ -34,8 +34,8 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
  * - logRecording:         whether to record logs into Download/sharp_log/
  * ZH / EN, 默认跟随系统)
  * - language:             UI language (SYSTEM / ZH / EN; SYSTEM follows the device by default)
- * HM, 默认HG; 中国用户可选择HM镜像站加速)
- * - downloadSource:      model download source (HG / HM, defaults to HG; Chinese users may prefer HM mirror for faster speed)
+ * 下载源未手动指定时，系统地区为中国大陆优先镜像，其余地区优先 Hugging Face。
+ * - downloadSource:      model download source (preferred endpoint, inferred from system region until selected)
  * lockedCorner/rangeMin/rangeTarget/rangeMax/dcvsMode)
  * - HTP performance scheduling (perfType/lockedCorner/rangeMin/rangeTarget/rangeMax/dcvsMode)
  */
@@ -187,22 +187,6 @@ class SettingsRepository(private val context: Context) {
     }
 
     /**
-     * 模型下载源: HuggingFace 官方 (HG) 或国内镜像站 (HM)。
-     * Model download source: HuggingFace official (HG) or HF Mirror (HM) for Chinese users.
-     * /hf-mirror.com
-     * Mirror URL: https://hf-mirror.com
-     */
-    enum class DownloadSource(val key: String) {
-        HG("hg"),   // HuggingFace official (default)
-        HM("hm");   // HF Mirror (recommended for Chinese users)
-
-        companion object {
-            fun fromKey(key: String?): DownloadSource =
-                entries.firstOrNull { it.key == key } ?: HG
-        }
-    }
-
-    /**
      * Settings snapshot.
      */
     data class Settings(
@@ -217,7 +201,7 @@ class SettingsRepository(private val context: Context) {
         val perfDcvsMode: Int,
         val dynamicColor: Boolean,
         val language: Language = Language.SYSTEM,
-        val downloadSource: DownloadSource = DownloadSource.HG,
+        val downloadSource: DownloadSource = DownloadSource.fromKey(null),
         val plyOptimize: Boolean = false,
         val plyMergeK: Int = 16,
         val plyMergeRatio: Double = 0.5,
@@ -241,7 +225,8 @@ class SettingsRepository(private val context: Context) {
             perfDcvsMode = prefs[Keys.PERF_DCVS_MODE] ?: PerfDefaults.DCVS_MODE,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: DEFAULTS.dynamicColor,
             language = Language.fromKey(prefs[Keys.LANGUAGE]),
-            downloadSource = DownloadSource.fromKey(prefs[Keys.DOWNLOAD_SOURCE]),
+            downloadSource = DownloadSource.fromKey(prefs[Keys.DOWNLOAD_SOURCE],
+                android.content.res.Resources.getSystem().configuration.locales[0].country),
             plyOptimize = prefs[Keys.PLY_OPTIMIZE] ?: DEFAULTS.plyOptimize,
             plyMergeK = prefs[Keys.PLY_MERGE_K] ?: DEFAULTS.plyMergeK,
             plyMergeRatio = prefs[Keys.PLY_MERGE_RATIO] ?: DEFAULTS.plyMergeRatio,
@@ -355,7 +340,7 @@ class SettingsRepository(private val context: Context) {
             perfDcvsMode = PerfDefaults.DCVS_MODE,
             dynamicColor = true,
             language = Language.SYSTEM,
-            downloadSource = DownloadSource.HG,
+            downloadSource = DownloadSource.fromKey(null),
             plyOptimize = false,
             plyMergeK = 16,
             plyMergeRatio = 0.5,

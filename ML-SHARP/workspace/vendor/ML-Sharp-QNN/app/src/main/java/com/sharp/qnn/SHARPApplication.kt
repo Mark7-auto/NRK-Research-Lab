@@ -2,6 +2,7 @@ package com.sharp.qnn
 
 import android.app.Application
 import android.content.Context
+import com.sharp.qnn.data.SpatialSetup
 import com.sharp.qnn.data.ModelStore
 import com.sharp.qnn.data.SettingsRepository
 import com.sharp.qnn.data.SettingsRepository.Language
@@ -75,6 +76,7 @@ class SHARPApplication : Application() {
 
     /** Pipeline 编排器：执行完整推理流程并暴露进度状态 */
     /** Pipeline orchestrator: runs the full inference flow and exposes progress state */
+    internal val spatialSetup by lazy { SpatialSetup(appScope, modelStore, settingsRepository, pipelineManager) }
     val pipelineManager: PipelineManager by lazy {
         PipelineManager(this, modelStore, settingsRepository)
     }

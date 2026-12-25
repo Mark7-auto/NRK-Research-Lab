@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_start">Prepare spatial models</string>
+    <string name="setup_first">Start with one photo</string>
+    <string name="setup_description">Download and compile five models on this phone once. After setup, you can process photos offline.</string>
+    <string name="setup_local">Local files found. We will verify them and compile only the parts still needed.</string>
+    <string name="setup_device">Android %1$s  ·  Qualcomm HTP %2$s  ·  %3$.1f GB free</string>
+    <string name="setup_size">About %1$d MB to download. We recommend Wi-Fi and 3 GB of free space.</string>
+    <string name="setup_source">Tries %1$s first and switches sources on failure.</string>
+    <string name="setup_checking">Checking device and local models…</string>
+    <string name="setup_unsupported">No compatible Qualcomm HTP found</string>
+    <string name="setup_unsupported_detail">Automatic setup requires a supported Snapdragon device and drivers. No models were downloaded. This setup does not support Dimensity devices.</string>
+    <string name="setup_low">Not enough free space</string>
+    <string name="setup_low_detail">Free up storage and check again. Allow 3 GB for first setup. Downloaded data is kept.</string>
+    <string name="setup_check">Check again</string>
+    <string name="setup_init">Starting the on-device runtime…</string>
+    <string name="setup_init_fail">The Qualcomm runtime could not start. Restart the app and try again, then check device support if the problem persists.</string>
+    <string name="setup_fetch">Downloading  %1$d / %2$d</string>
+    <string name="setup_hash">Verifying  %1$d / %2$d</string>
+    <string name="setup_compile">Compiling on device  %1$d / %2$d</string>
+    <string name="setup_compile_tip">Each file can take several minutes. Keep the app in the foreground.</string>
+    <string name="setup_pause">Pause download</string>
+    <string name="setup_stop">Saving progress…</string>
+    <string name="setup_saved">%1$.1f MB saved for resuming</string>
+    <string name="setup_paused">Paused. Progress saved.</string>
+    <string name="setup_resume">Resume setup</string>
+    <string name="setup_retry">Try again</string>
+    <string name="setup_fail">Setup incomplete</string>
+    <string name="setup_network">Neither source finished the download. Check your connection and retry to resume.</string>
+    <string name="setup_integrity">A file failed SHA-256 verification and was blocked. Retry or change the preferred source in Settings.</string>
+    <string name="setup_conflict">An existing file differs from this version. It was kept. Check Models, back up the conflicting file and remove it before retrying.</string>
+    <string name="setup_storage">Could not store the model. Check free space and local files, then retry.</string>
+    <string name="setup_compile_fail">Compilation failed. Check free space and device support, then try again. Completed files will be reused.</string>
+    <string name="setup_progress">%1$.1f / %2$.1f MB  ·  %3$d%%</string>
+    <string name="setup_fallback">Switched to %1$s</string>
+    <string name="setup_complete">Spatial models ready</string>
+    <string name="setup_use">Select a photo, run inference, then tap Preview 3D.</string>
+    <string name="setup_ready_local">Local models found. No need to download again.</string>
+    <string name="setup_continue">Continue model setup</string>
+    <string name="setup_found">%1$d of 5 model files already on this device</string>
+    <string name="setup_remaining">Completed files will be reused. The rest will download and compile on this phone.</string>
+    <string name="setup_elapsed">This file · %1$d min %2$02d s elapsed</string>
+    <string name="setup_terms">SHARP models are for non-commercial scientific research and academic development only. Product development and commercial use are excluded.</string>
+    <string name="setup_license">View model license</string>
+    <string name="setup_model_origin">This setup uses W8A16 quantized derivatives of Apple SHARP from kjcpc/ML-Sharp-QNN. The phone compiles five DLC files into device-specific QNN models locally.</string>
+</resources>

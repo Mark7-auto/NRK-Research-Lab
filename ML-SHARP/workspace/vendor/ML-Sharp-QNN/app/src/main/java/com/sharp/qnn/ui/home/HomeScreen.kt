@@ -89,8 +89,8 @@ import androidx.compose.runtime.collectAsState
 import com.sharp.qnn.SHARPApplication
 import com.sharp.qnn.R
 import com.sharp.qnn.data.ModelType
-import com.sharp.qnn.data.ModelFormat
-import com.sharp.qnn.data.ModelStatus
+import com.sharp.qnn.data.SetupPhase
+import com.sharp.qnn.ui.components.SetupCard
 import com.sharp.qnn.data.SettingsRepository
 import com.sharp.qnn.ui.components.ProgressCard
 import com.sharp.qnn.ui.preview.PlyPreviewDialog
@@ -119,6 +119,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val sharpApp = app as SHARPApplication
 
     val pipelineState = sharpApp.pipelineManager.state
+    val managing = sharpApp.pipelineManager.managingModels
+    internal val setup = sharpApp.spatialSetup
     val models = sharpApp.modelStore.models
     val settingsFlow = sharpApp.settingsRepository.settingsFlow
 
@@ -241,50 +243,52 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
         _anyCalibRunning.value = true
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                // 确保 QNN 运行时已初始化（AnyCalib 需要原生运行时�?
-                // Ensure QNN runtime is initialized (AnyCalib needs the native runtime)
-                sharpApp.pipelineManager.ensureQnnInitialized()
+            sharpApp.pipelineManager.withModelAccess {
+                try {
+                    // 确保 QNN 运行时已初始化（AnyCalib 需要原生运行时�?
+                    // Ensure QNN runtime is initialized (AnyCalib needs the native runtime)
+                    sharpApp.pipelineManager.ensureQnnInitialized()
 
-                val rawPath = prepareAnyCalibRaw(uri)
-                if (rawPath == null) {
+                    val rawPath = prepareAnyCalibRaw(uri)
+                    if (rawPath == null) {
+                        withContext(Dispatchers.Main) {
+                            _anyCalibRunning.value = false
+                            _exportMessage.value = MsgKey.ERR_PREP_NULL
+                        }
+                        return@withModelAccess
+                    }
+
+                    val result = QnnJni.runAnyCalib(rawPath, anycalibBin)
+                    File(rawPath).delete()
+
+                    if (result != null && result.size >= 2 && result[0] > 0 && result[1] > 0) {
+                        val fx = result[0]
+                        val fy = result[1]
+                        val focalPx322 = (fx + fy) / 2f
+                        val w = _imageWidth
+                        val h = _imageHeight
+                        val cropSize = minOf(w, h)
+                        val focalPxImage = focalPx322 * cropSize / 322f
+                        val sensorDiagMm = computeSensorDiagMm()
+                        val diagPx = kotlin.math.sqrt((w * w + h * h).toDouble())
+                        val focalMm = focalPxImage * sensorDiagMm / diagPx
+                        withContext(Dispatchers.Main) {
+                            _focalValue.value = "%.2f".format(focalMm)
+                            _focalUnit.value = FocalUnit.MM
+                            _focalIsManual.value = true
+                            _anyCalibRunning.value = false
+                        }
+                    } else {
+                        withContext(Dispatchers.Main) {
+                            _anyCalibRunning.value = false
+                            _exportMessage.value = MsgKey.k(MsgKey.ERR_ANYCALIB_INFER_FAILED, "null result")
+                        }
+                    }
+                } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
                         _anyCalibRunning.value = false
-                        _exportMessage.value = MsgKey.ERR_PREP_NULL
+                        _exportMessage.value = MsgKey.k(MsgKey.ERR_ANYCALIB_INFER_FAILED, e.message ?: "")
                     }
-                    return@launch
-                }
-
-                val result = QnnJni.runAnyCalib(rawPath, anycalibBin)
-                File(rawPath).delete()
-
-                if (result != null && result.size >= 2 && result[0] > 0 && result[1] > 0) {
-                    val fx = result[0]
-                    val fy = result[1]
-                    val focalPx322 = (fx + fy) / 2f
-                    val w = _imageWidth
-                    val h = _imageHeight
-                    val cropSize = minOf(w, h)
-                    val focalPxImage = focalPx322 * cropSize / 322f
-                    val sensorDiagMm = computeSensorDiagMm()
-                    val diagPx = kotlin.math.sqrt((w * w + h * h).toDouble())
-                    val focalMm = focalPxImage * sensorDiagMm / diagPx
-                    withContext(Dispatchers.Main) {
-                        _focalValue.value = "%.2f".format(focalMm)
-                        _focalUnit.value = FocalUnit.MM
-                        _focalIsManual.value = true
-                        _anyCalibRunning.value = false
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        _anyCalibRunning.value = false
-                        _exportMessage.value = MsgKey.k(MsgKey.ERR_ANYCALIB_INFER_FAILED, "null result")
-                    }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    _anyCalibRunning.value = false
-                    _exportMessage.value = MsgKey.k(MsgKey.ERR_ANYCALIB_INFER_FAILED, e.message ?: "")
                 }
             }
         }
@@ -506,6 +510,8 @@ fun HomeScreen(
     snackbarHostState: SnackbarHostState = androidx.compose.runtime.remember { SnackbarHostState() }
 ) {
     val pipelineState by vm.pipelineState.collectAsState()
+    val setup by vm.setup.state.collectAsState()
+    val managing by vm.managing.collectAsState()
     val models by vm.models.collectAsState()
     val settings by vm.settingsFlow.collectAsState(initial = SettingsRepository.DEFAULTS)
     val selectedImageUri by vm.selectedImageUri
@@ -563,19 +569,28 @@ fun HomeScreen(
         val model = models[type]
         model?.readyForPipeline == true
     }
-    val canRun = (qnnReady || ortReady) && !pipelineState.isRunning && selectedImageUri != null
+    val ready = setup.phase == SetupPhase.EXISTING || setup.phase == SetupPhase.COMPLETE
+    // Keep the manual DLC workflow available, including custom imports.
+    val canRun = (qnnReady || ortReady) && !pipelineState.isRunning && selectedImageUri != null &&
+        !managing && !setup.running && setup.phase != SetupPhase.UNSUPPORTED &&
+        setup.phase != SetupPhase.CHECKING && setup.phase != SetupPhase.LOW_SPACE
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        // Subtitle (the main title lives in the top app bar)
-        item {
-            Text(
-                text = stringResource(R.string.pipeline_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (!ready || (setup.phase == SetupPhase.COMPLETE && selectedImageUri == null)) {
+            item(key = "setup") {
+                SetupCard(setup, settings.downloadSource, managing || pipelineState.isRunning, vm.setup)
+            }
+        } else if (selectedImageUri == null) {
+            item {
+                Text(
+                    text = stringResource(R.string.pipeline_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         // Image selection and preview
@@ -677,7 +692,7 @@ fun HomeScreen(
                                                 ) {
                                                     Button(
                                                         onClick = { vm.onAiSuggestFocal() },
-                                                        enabled = !anycalibRunning,
+                                                        enabled = !anycalibRunning && !managing && !pipelineState.isRunning,
                                                         modifier = Modifier.weight(1f).height(36.dp),
                                                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.sm)
                                                     ) {
@@ -806,18 +821,6 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
-            val missing = ModelType.coreTypes.filter { !models.containsKey(it) }
-            if (missing.isNotEmpty() && !ortReady) {
-                Text(
-                    text = stringResource(
-                        R.string.home_missing_models,
-                        missing.map { stringResource(it.nameRes) }.joinToString()
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = Spacing.xs)
-                )
             }
         }
 

@@ -6,7 +6,7 @@
 -->
 <resources>
     <!-- ====== App ====== -->
-    <string name="app_name">SHARP QNN</string>
+    <string name="app_name">NRK Spatial</string>
     <string name="log_recording_channel_name">Log Recording</string>
     <string name="log_recording_notification_title">Recording logs</string>
     <string name="log_recording_notification_text">Logs are written to Download/sharp_log; can be turned off in Settings</string>
@@ -15,10 +15,10 @@
     <string name="nav_home">Home</string>
     <string name="nav_models">Models</string>
     <string name="nav_settings">Settings</string>
-    <string name="title_home">SHARP QNN Inference</string>
+    <string name="title_home">NRK Spatial</string>
     <string name="title_models">Model Manager</string>
     <string name="title_settings">Settings</string>
-    <string name="pipeline_subtitle">Patch Encoder + Image Encoder + REST (A/B/C) Pipeline</string>
+    <string name="pipeline_subtitle">Choose a photo to explore it in 3D.</string>
 
     <!-- ====== Home ====== -->
     <string name="home_input_image">Input Image</string>
@@ -41,7 +41,6 @@
     <string name="home_run_section">Inference</string>
     <string name="home_run">Run Inference</string>
     <string name="home_running">Running…</string>
-    <string name="home_missing_models">Import at Models first: %1$s</string>
     <string name="home_progress_section">Progress</string>
     <string name="home_done_total">Inference Done · Total Time</string>
     <string name="home_export_section">Export Result</string>
@@ -63,7 +62,7 @@
     <string name="picker_close">Close</string>
 
     <!-- ====== Models ====== -->
-    <string name="models_subtitle">5 model parts: Patch Encoder (PE) · Image Encoder (IE) · Feature Fusion · Disparity Estimation · Gaussian Delta</string>
+    <string name="models_subtitle">Core models and manual import</string>
     <string name="models_file_name">File Name</string>
     <string name="models_format">Format</string>
     <string name="models_size">Size</string>
@@ -78,15 +77,8 @@
     <string name="models_compile_locked">Another model is compiling; this model is disabled</string>
 
     <!-- ====== Model download ====== -->
-    <string name="models_download_title">Pre-converted Models</string>
-    <string name="models_download_desc">Download all 5 DLC models from HuggingFace in one tap; no manual import needed</string>
-    <string name="models_download_btn">Download W8A16</string>
-    <string name="models_download_downloading">Downloading %1$s…</string>
     <string name="models_download_preparing">Preparing…</string>
-    <string name="models_download_complete">Download complete: %1$d/%2$d files</string>
-    <string name="models_download_failed">Download failed: %1$s</string>
     <string name="models_download_cancel">Cancel</string>
-    <string name="models_download_scan_hint">Scanning models after download…</string>
 
     <string name="models_extension_title">Extension Models</string>
     <string name="models_extension_desc">Optional models that enhance functionality but are not required for the core pipeline</string>
@@ -101,7 +93,7 @@
 
     <!-- ====== Extension model download ====== -->
     <string name="models_ac_download_title">AnyCalib FP16</string>
-    <string name="models_ac_download_desc">Download the Focal Length Estimator (FP16, ~610 MB) from HuggingFace</string>
+    <string name="models_ac_download_desc">Optional focal length model (FP16, about 639 MB). Downloads can be paused and resumed.</string>
     <string name="models_ac_download_btn">Download FP16</string>
     <string name="models_ac_download_downloading">Downloading focal-length model…</string>
     <string name="msg_ac_download_ok">Focal Length Estimator downloaded successfully</string>
@@ -143,7 +135,7 @@
     <string name="settings_language_zh">中文</string>
     <string name="settings_language_en">English</string>
     <string name="settings_download_source">Model Download Source</string>
-    <string name="settings_download_source_desc">Choose where to download pre-converted models from; Chinese users may prefer the mirror for faster speed</string>
+    <string name="settings_download_source_desc">Choose a preferred source. The default follows the system region, with HF-Mirror first in mainland China. Both sources use the same SHA-256 checks and act as backups for each other.</string>
     <string name="settings_download_source_hg">HuggingFace</string>
     <string name="settings_download_source_hm">HF-Mirror</string>
     <string name="settings_model_manager">Model File Manager</string>

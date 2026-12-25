@@ -85,7 +85,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sharp.qnn.R
 import com.sharp.qnn.SHARPApplication
 import com.sharp.qnn.data.SettingsRepository
-import com.sharp.qnn.data.SettingsRepository.DownloadSource
+import com.sharp.qnn.data.DownloadSource
 import com.sharp.qnn.data.SettingsRepository.Language
 import com.sharp.qnn.service.LogRecorderService
 import com.sharp.qnn.util.FileUtil
@@ -108,6 +108,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val sharpApp = app as SHARPApplication
 
     val settingsFlow = sharpApp.settingsRepository.settingsFlow
+    val managing = sharpApp.pipelineManager.managingModels
+    val pipeline = sharpApp.pipelineManager.state
 
     fun setPlySaveLocation(uriString: String) {
         viewModelScope.launch { sharpApp.settingsRepository.setPlySaveLocation(uriString) }
@@ -269,6 +271,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
     val settings by vm.settingsFlow.collectAsState(initial = SettingsRepository.DEFAULTS)
 
+    val managing by vm.managing.collectAsState()
+    val pipeline by vm.pipeline.collectAsState()
+
     // Model file manager dialog toggle
     var showModelManager by remember { mutableStateOf(false) }
 
@@ -342,7 +347,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    FilledTonalButton(onClick = { showModelManager = true }) {
+                    FilledTonalButton(onClick = { showModelManager = true }, enabled = !managing && !pipeline.isRunning) {
                         Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(Spacing.sm))
                         Text(stringResource(R.string.settings_open_manager))
@@ -580,7 +585,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel()) {
     }
 
     // Model file manager dialog (standalone window, outside the LazyColumn)
-    if (showModelManager) {
+    if (showModelManager && !managing && !pipeline.isRunning) {
         ModelFileManagerDialog(
             root = vm.modelRootDir(),
             onDismiss = { showModelManager = false },

@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -139,18 +140,22 @@ fun SHARPApp() {
                 else -> stringResource(R.string.title_home)
             }
 
-            // System bar icon tint matches current theme (icons float above content in edge-to-edge)
-            // Match status/navigation bar icon appearance to the theme (edge-to-edge floats icons over content)
-            // isAppearanceLightStatusBars = true indicates light (white) icons for dark backgrounds
-            // isAppearanceLightStatusBars = true means light (white) icons for dark backgrounds
+            // Android light-bar appearance requests dark icons on a light background.
             val darkTheme = isSystemInDarkTheme()
             val view = LocalView.current
+            val setup by app.spatialSetup.state.collectAsState()
+            val keepAwake = setup.running
+            DisposableEffect(view, keepAwake) {
+                val previous = view.keepScreenOn
+                if (keepAwake) view.keepScreenOn = true
+                onDispose { if (keepAwake) view.keepScreenOn = previous }
+            }
             if (!view.isInEditMode) {
                 SideEffect {
                     val window = (view.context as Activity).window
                     val insetsController = WindowCompat.getInsetsController(window, view)
-                    insetsController.isAppearanceLightStatusBars = darkTheme
-                    insetsController.isAppearanceLightNavigationBars = darkTheme
+                    insetsController.isAppearanceLightStatusBars = !darkTheme
+                    insetsController.isAppearanceLightNavigationBars = !darkTheme
                 }
             }
 

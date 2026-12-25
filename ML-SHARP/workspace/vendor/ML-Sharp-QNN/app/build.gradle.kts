@@ -33,8 +33,8 @@ android {
         val preview = providers.gradleProperty("spatialPreview").orNull == "true"
         buildConfigField("boolean", "DEVICE_FILL", (lab || preview).toString())
         if (preview && !lab) {
-            versionCode = 10
-            versionName = "1.4.2-preview"
+            versionCode = 11
+            versionName = "1.4.3-preview"
         }
         if (lab) {
             applicationId = "com.sharp.qnn.lab"
@@ -112,6 +112,8 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)

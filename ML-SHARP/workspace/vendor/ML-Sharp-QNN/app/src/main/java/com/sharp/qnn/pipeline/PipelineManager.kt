@@ -51,6 +51,24 @@ class PipelineManager(
     val state: StateFlow<PipelineState> = _state.asStateFlow()
 
     private val runMutex = Mutex()
+    private val _managingModels = MutableStateFlow(false)
+    val managingModels = _managingModels.asStateFlow()
+
+    // Model preparation and inference share the native runtime, even across tab changes.
+    internal suspend fun <T> withModelAccess(block: suspend () -> T): T = runMutex.withLock {
+        _managingModels.value = true
+        try {
+            block()
+        } finally {
+            _managingModels.value = false
+        }
+    }
+
+    internal fun supportedHtp(): String? {
+        val arch = runCatching { QnnJni.probeHtpArch(context.applicationInfo.nativeLibraryDir) }
+            .getOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return arch.takeIf { arch.lowercase() in SkelExtractor.listAvailableVersions(context) }
+    }
 
     // Runtime state
     @Volatile

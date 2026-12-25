@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_start">准备空间模型</string>
+    <string name="setup_first">从一张照片开始</string>
+    <string name="setup_description">首次使用需下载并在手机上编译 5 个模型。完成后，照片处理可以全程离线。</string>
+    <string name="setup_local">已找到本地模型。校验后会在手机上编译缺少的部分。</string>
+    <string name="setup_device">Android %1$s  ·  高通 HTP %2$s  ·  可用 %3$.1f GB</string>
+    <string name="setup_size">还需约 %1$d MB，建议使用 Wi-Fi 并预留 3 GB。</string>
+    <string name="setup_source">优先使用 %1$s，连接失败时自动切换。</string>
+    <string name="setup_checking">正在检测设备和本地模型…</string>
+    <string name="setup_unsupported">未检测到可用的高通 HTP</string>
+    <string name="setup_unsupported_detail">本版一键准备需要受支持的骁龙设备及驱动。已停止准备，未下载模型。天玑等平台暂不支持此流程。</string>
+    <string name="setup_low">手机可用空间不足</string>
+    <string name="setup_low_detail">请释放一些存储空间后重新检测。首次准备建议预留 3 GB，已下载的部分会保留。</string>
+    <string name="setup_check">重新检测</string>
+    <string name="setup_init">正在启动设备上的推理引擎…</string>
+    <string name="setup_init_fail">无法启动高通推理引擎。请重启应用后重试，仍失败时请检查设备兼容性。</string>
+    <string name="setup_fetch">下载模型  %1$d / %2$d</string>
+    <string name="setup_hash">校验模型  %1$d / %2$d</string>
+    <string name="setup_compile">在手机上编译  %1$d / %2$d</string>
+    <string name="setup_compile_tip">正在为这台手机生成模型，单个文件可能需要几分钟。请保持应用在前台。</string>
+    <string name="setup_pause">暂停下载</string>
+    <string name="setup_stop">正在保存进度…</string>
+    <string name="setup_saved">已保留 %1$.1f MB 未完成的下载</string>
+    <string name="setup_paused">已暂停，进度已保留</string>
+    <string name="setup_resume">继续准备</string>
+    <string name="setup_retry">重试</string>
+    <string name="setup_fail">模型准备未完成</string>
+    <string name="setup_network">两个下载源都未能完成传输。请检查网络后重试，未完成的文件会从断点继续。</string>
+    <string name="setup_integrity">文件未通过 SHA-256 校验，已拦截。请重试，或在设置中切换优先下载源。</string>
+    <string name="setup_conflict">本地文件与此版本不匹配，原文件已保留。请在「模型」页核对，备份并移除冲突文件后再重试。</string>
+    <string name="setup_storage">无法保存模型。请检查存储空间和文件状态后重试。</string>
+    <string name="setup_compile_fail">本机编译失败。请检查可用空间和设备兼容性，重试会复用已完成的文件。</string>
+    <string name="setup_progress">%1$.1f / %2$.1f MB  ·  %3$d%%</string>
+    <string name="setup_fallback">已切换至 %1$s</string>
+    <string name="setup_complete">空间模型已就绪</string>
+    <string name="setup_use">选择照片，运行推理，然后点「预览 3D」。</string>
+    <string name="setup_ready_local">已检测到本地模型，无需重复下载。</string>
+    <string name="setup_continue">继续准备空间模型</string>
+    <string name="setup_found">本地已有 %1$d / 5 个模型文件</string>
+    <string name="setup_remaining">将复用已完成的文件，补齐剩余部分并在手机上编译。</string>
+    <string name="setup_elapsed">此文件已用 %1$d 分 %2$02d 秒</string>
+    <string name="setup_terms">SHARP 模型仅限非商业科研及学术开发，不可用于产品开发或商用。</string>
+    <string name="setup_license">查看模型许可</string>
+    <string name="setup_model_origin">本流程从 kjcpc/ML-Sharp-QNN 获取基于 Apple SHARP 的 W8A16 量化模型。手机在本地将 5 个 DLC 文件编译为设备专用的 QNN 模型。</string>
+</resources>

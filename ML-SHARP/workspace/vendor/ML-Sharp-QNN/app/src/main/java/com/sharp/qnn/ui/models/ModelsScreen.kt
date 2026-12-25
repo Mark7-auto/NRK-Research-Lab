@@ -58,7 +58,8 @@ import com.sharp.qnn.data.ModelFormat
 import com.sharp.qnn.data.ModelStatus
 import com.sharp.qnn.data.ModelType
 import com.sharp.qnn.data.ModelDownloader
-import com.sharp.qnn.data.SettingsRepository.DownloadSource
+import com.sharp.qnn.data.ModelCatalog
+import com.sharp.qnn.ui.components.SetupCard
 import com.sharp.qnn.util.FileUtil.formatFileSize
 import com.sharp.qnn.util.LocaleUtil
 import com.sharp.qnn.util.MsgKey
@@ -79,6 +80,10 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
     private val sharpApp = app as SHARPApplication
 
     val models = sharpApp.modelStore.models
+    internal val setup = sharpApp.spatialSetup
+    val managing = sharpApp.pipelineManager.managingModels
+    val pipeline = sharpApp.pipelineManager.state
+    val settings = sharpApp.settingsRepository.settingsFlow
 
     private val _busy = androidx.compose.runtime.mutableStateOf<ModelType?>(null)
     val busy: androidx.compose.runtime.State<ModelType?> = _busy
@@ -86,18 +91,12 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
     private val _message = androidx.compose.runtime.mutableStateOf<String?>(null)
     val message: androidx.compose.runtime.State<String?> = _message
 
-        // ====== Model download state ======
+    // ====== Model download state ======
     data class DownloadProgress(
         val fileName: String,
         val downloadedBytes: Long,
         val totalBytes: Long
     )
-
-    private val _downloadProgress = androidx.compose.runtime.mutableStateOf<DownloadProgress?>(null)
-    val downloadProgress: androidx.compose.runtime.State<DownloadProgress?> = _downloadProgress
-
-    private val _downloading = androidx.compose.runtime.mutableStateOf(false)
-    val downloading: androidx.compose.runtime.State<Boolean> = _downloading
 
     // ====== AnyCalib download state ======
     private val _acDownloadProgress = androidx.compose.runtime.mutableStateOf<DownloadProgress?>(null)
@@ -121,101 +120,54 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _compileAllCancelled = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    private val downloader = ModelDownloader(app)
+    private var optionalWorker: ModelDownloader? = null
 
-    /**
-     * 开始下载预转换模型 (一键下载全部5个DLC文件)。
-     * Start downloading pre-converted models (one-tap download all 5 DLC files).
-     */
-    fun startDownload() {
-        if (_downloading.value) return
-        _downloading.value = true
-        _downloadProgress.value = DownloadProgress(fileName = "", downloadedBytes = 0L, totalBytes = 0L)
-
-        viewModelScope.launch {
-            val source = sharpApp.settingsRepository.settingsFlow.first().downloadSource
-
-            downloader.downloadAll(
-                source = source,
-                onProgress = { fileName, _, _ ->
-                    _downloadProgress.value = _downloadProgress.value?.copy(fileName = fileName)
-                        ?: DownloadProgress(fileName = fileName, downloadedBytes = 0L, totalBytes = 0L)
-                },
-                onBytesProgress = { downloadedBytes, totalBytes ->
-                    _downloadProgress.value = _downloadProgress.value?.copy(
-                        downloadedBytes = downloadedBytes,
-                        totalBytes = totalBytes
-                    ) ?: DownloadProgress(fileName = "", downloadedBytes = downloadedBytes, totalBytes = totalBytes)
-                },
-                onComplete = { successCount, totalCount ->
-                    // onComplete is always called (including on cancel), reset state here
-                    _downloading.value = false
-                    _downloadProgress.value = null
-                    _message.value = MsgKey.k(MsgKey.MSG_DOWNLOAD_COMPLETE, successCount.toString(), totalCount.toString())
-                    // Re-scan model directory after download completes
-                    scanModels()
-                },
-                onError = { errorMsg ->
-                    // onError only reports single-file errors, does NOT reset overall download state
-                    _message.value = MsgKey.k(MsgKey.ERR_DOWNLOAD_FAIL, errorMsg)
-                }
-            )
-        }
+    private fun manage(action: suspend () -> Unit) {
+        viewModelScope.launch { sharpApp.pipelineManager.withModelAccess(action) }
     }
 
-    /**
-     * 取消当前下载 (仅设置取消令牌, 状态由 onComplete 统一重置)。
-     * Cancel the current download (only sets the cancellation token; state reset by onComplete).
-     */
-    fun cancelDownload() {
-        downloader.cancel()
-    }
-
-    /**
-     * 下载 AnyCalib FP16 模型 (单文件)。
-     * Download the AnyCalib FP16 model (single file).
-     */
     fun startAnyCalibDownload() {
         if (_acDownloading.value) return
+        val worker = ModelDownloader()
+        optionalWorker = worker
         _acDownloading.value = true
-        _acDownloadProgress.value = DownloadProgress(fileName = ModelDownloader.ANYCALIB_LOCAL_FILE, downloadedBytes = 0L, totalBytes = 0L)
-
-        viewModelScope.launch {
-            val source = sharpApp.settingsRepository.settingsFlow.first().downloadSource
-
-            downloader.downloadAnyCalib(
-                source = source,
-                onProgress = { downloadedBytes, totalBytes ->
-                    _acDownloadProgress.value = _acDownloadProgress.value?.copy(
-                        downloadedBytes = downloadedBytes,
-                        totalBytes = totalBytes
-                    ) ?: DownloadProgress(
-                        fileName = ModelDownloader.ANYCALIB_LOCAL_FILE,
-                        downloadedBytes = downloadedBytes,
-                        totalBytes = totalBytes
-                    )
-                },
-                onComplete = { success ->
-                    _acDownloading.value = false
-                    _acDownloadProgress.value = null
-                    if (success) {
-                        _message.value = MsgKey.k(MsgKey.MSG_AC_DOWNLOAD_OK)
+        val spec = ModelCatalog.anyCalib
+        _acDownloadProgress.value = DownloadProgress(spec.name, 0, spec.bytes)
+        manage {
+            try {
+                val source = settings.first().downloadSource
+                withContext(Dispatchers.IO) {
+                    val file = File(sharpApp.modelStore.dlcDir(), spec.name)
+                    worker.obtain(spec, file, source) { update ->
+                        _acDownloadProgress.value = DownloadProgress(spec.name, update.bytes, spec.bytes)
                     }
-                    scanModels()
-                },
-                onError = { errorMsg ->
-                    _message.value = MsgKey.k(MsgKey.ERR_DOWNLOAD_FAIL, errorMsg)
+                    sharpApp.modelStore.scanModelDirectory()
                 }
-            )
+                _message.value = MsgKey.k(MsgKey.MSG_AC_DOWNLOAD_OK)
+            } catch (e: ModelDownloader.Failure) {
+                if (e.problem != ModelDownloader.Problem.PAUSED) {
+                    val reason = when (e.problem) {
+                        ModelDownloader.Problem.INTEGRITY -> R.string.setup_integrity
+                        ModelDownloader.Problem.CONFLICT -> R.string.setup_conflict
+                        ModelDownloader.Problem.STORAGE -> R.string.setup_storage
+                        else -> R.string.setup_network
+                    }
+                    _message.value = localeCtx().getString(reason)
+                }
+            } catch (e: java.io.IOException) {
+                _message.value = localeCtx().getString(R.string.setup_storage)
+            } finally {
+                _acDownloading.value = false
+                _acDownloadProgress.value = null
+                optionalWorker = null
+            }
         }
     }
 
-    /**
-     * 取消 AnyCalib 下载。
-     * Cancel the AnyCalib download.
-     */
     fun cancelAnyCalibDownload() {
-        downloader.cancel()
+        val worker = optionalWorker ?: return
+        worker.pause()
+        viewModelScope.launch(Dispatchers.IO) { worker.disconnect() }
     }
 
     /**
@@ -226,7 +178,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
         if (_compileAllState.value.running) return
         _compileAllCancelled.set(false)
 
-        viewModelScope.launch {
+        manage {
             val allTypes = ModelType.coreTypes + if (models.value[ModelType.ANYCALIB] != null) listOf(ModelType.ANYCALIB) else emptyList()
             val toCompile = allTypes.filter { type ->
                 val entry = models.value[type]
@@ -235,7 +187,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
             if (toCompile.isEmpty()) {
                 _compileAllState.value = CompileAllState()
                 _message.value = MsgKey.k(MsgKey.MSG_COMPILE_ALL_NONE)
-                return@launch
+                return@manage
             }
 
             _compileAllState.value = CompileAllState(running = true, totalCount = toCompile.size)
@@ -313,7 +265,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun importModel(type: ModelType, uri: Uri) {
         _busy.value = type
-        viewModelScope.launch {
+        manage {
             // File copy + JNI are blocking IO and must not run on the main thread
             val result = withContext(Dispatchers.IO) { sharpApp.modelStore.importModel(type, uri) }
             _message.value = if (result.isSuccess) MsgKey.k(MsgKey.MSG_IMPORT_OK, modelName(type))
@@ -324,7 +276,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun compileModel(type: ModelType) {
         _busy.value = type
-        viewModelScope.launch {
+        manage {
             // nativeInit / compileDlc are blocking JNI calls (compilation can take tens of seconds); must run on the IO thread
             val result = withContext(Dispatchers.IO) {
                 val initResult = kotlin.runCatching { sharpApp.pipelineManager.ensureQnnInitialized() }
@@ -347,7 +299,7 @@ class ModelsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeModel(type: ModelType) {
         _busy.value = type
-        viewModelScope.launch {
+        manage {
             val result = withContext(Dispatchers.IO) { sharpApp.modelStore.removeModel(type) }
             _message.value = if (result.isSuccess) MsgKey.k(MsgKey.MSG_REMOVE_OK, modelName(type))
             else MsgKey.k(MsgKey.ERR_REMOVE_FAIL, errorText(result.exceptionOrNull()))
@@ -371,8 +323,11 @@ fun ModelsScreen(
     val models by vm.models.collectAsState()
     val busy by vm.busy
     val message by vm.message
-    val downloadProgress by vm.downloadProgress
-    val downloading by vm.downloading
+    val setup by vm.setup.state.collectAsState()
+    val managing by vm.managing.collectAsState()
+    val pipeline by vm.pipeline.collectAsState()
+    val settings by vm.settings.collectAsState(initial = com.sharp.qnn.data.SettingsRepository.DEFAULTS)
+    val locked = managing || pipeline.isRunning
     val acDownloadProgress by vm.acDownloadProgress
     val acDownloading by vm.acDownloading
     val compileAllState by vm.compileAllState
@@ -393,23 +348,17 @@ fun ModelsScreen(
         modifier = Modifier.fillMaxSize().padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
-        item {
-            Text(
-                text = stringResource(R.string.models_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        item(key = "setup") {
+            SetupCard(setup, settings.downloadSource, locked, vm.setup, showReady = true)
         }
+        if (setup.running) return@LazyColumn
 
-        // ====== Compile-All card ======
-        val allCoreModelsPresent = ModelType.coreTypes.all { type ->
-            models[type] != null && models[type]!!.status != ModelStatus.NOT_IMPORTED
-        }
+        // Manual controls remain available for local .bin / .dlc imports and optional models.
         val anycalibPresent = models[ModelType.ANYCALIB]?.let { it.status != ModelStatus.NOT_IMPORTED } ?: false
         val hasAnyUncompiled = models.values.any { it.format == ModelFormat.DLC && it.status == ModelStatus.UNCOMPILED }
         val uncompiledCount = models.values.count { it.format == ModelFormat.DLC && it.status == ModelStatus.UNCOMPILED }
 
-        item {
+        if (hasAnyUncompiled || compileAllState.running) item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -475,7 +424,7 @@ fun ModelsScreen(
                         Button(
                             onClick = { vm.startCompileAll() },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = hasAnyUncompiled
+                            enabled = hasAnyUncompiled && !locked
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(Spacing.sm))
@@ -486,91 +435,8 @@ fun ModelsScreen(
             }
         }
 
-        // ====== Pre-converted model download (P2P chunked parallel) ======
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.models_download_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = stringResource(R.string.models_download_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    if (downloading) {
-                        // Download progress
-                        downloadProgress?.let { dp ->
-                            if (dp.totalBytes > 0L) {
-                                val rawProgress = dp.downloadedBytes.toFloat() / dp.totalBytes
-                                val animatedProgress by animateFloatAsState(
-                                    targetValue = rawProgress,
-                                    animationSpec = spring(dampingRatio = 0.6f, stiffness = 100f),
-                                    label = "downloadProgress"
-                                )
-                                Text(
-                                    text = stringResource(R.string.models_download_downloading, dp.fileName),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                LinearProgressIndicator(
-                                    progress = { animatedProgress },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            } else {
-                                // HEAD phase: fetching file sizes, show indeterminate
-                                Text(
-                                    text = stringResource(R.string.models_download_preparing),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = { vm.cancelDownload() },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        ) {
-                            Icon(Icons.Filled.Cancel, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.size(Spacing.sm))
-                            Text(stringResource(R.string.models_download_cancel))
-                        }
-                    } else {
-                        // Download button (disabled when all core models are present)
-                        Button(
-                            onClick = { vm.startDownload() },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !allCoreModelsPresent
-                        ) {
-                            Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.size(Spacing.sm))
-                            Text(stringResource(R.string.models_download_btn))
-                        }
-                    }
-                }
-            }
+            Text(stringResource(R.string.models_subtitle), style = MaterialTheme.typography.titleMedium)
         }
 
         // Any model compiling? (while compiling, other compile buttons are disabled so only one compile runs at a time)
@@ -581,6 +447,7 @@ fun ModelsScreen(
                 type = type,
                 entry = models[type],
                 isBusy = busy == type,
+                locked = locked,
                 compileLocked = anyCompiling && models[type]?.status != ModelStatus.COMPILING,
                 onImport = { uri -> vm.importModel(type, uri) },
                 onCompile = { vm.compileModel(type) },
@@ -692,7 +559,7 @@ fun ModelsScreen(
                             Button(
                                 onClick = { vm.startAnyCalibDownload() },
                                 modifier = Modifier.fillMaxWidth(),
-                                enabled = !anycalibPresent
+                                enabled = !anycalibPresent && !locked
                             ) {
                                 Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.size(Spacing.sm))
@@ -708,6 +575,7 @@ fun ModelsScreen(
                     type = type,
                     entry = models[type],
                     isBusy = busy == type,
+                    locked = locked,
                     compileLocked = anyCompiling && models[type]?.status != ModelStatus.COMPILING,
                     onImport = { uri -> vm.importModel(type, uri) },
                     onCompile = { vm.compileModel(type) },
@@ -725,6 +593,7 @@ private fun ModelSlotCard(
     type: ModelType,
     entry: ModelEntry?,
     isBusy: Boolean,
+    locked: Boolean,
     compileLocked: Boolean,
     onImport: (Uri) -> Unit,
     onCompile: () -> Unit,
@@ -837,7 +706,7 @@ private fun ModelSlotCard(
                     // Import button (disabled when model already exists)
                     OutlinedButton(
                         onClick = { filePicker.launch("*/*") },
-                        enabled = !isBusy && entry == null,
+                        enabled = !locked && !isBusy && entry == null,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -851,7 +720,7 @@ private fun ModelSlotCard(
                             (entry.status == ModelStatus.UNCOMPILED)
                     OutlinedButton(
                         onClick = onCompile,
-                        enabled = canCompile && !isBusy && !compileLocked,
+                        enabled = canCompile && !locked && !isBusy && !compileLocked,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Filled.Build, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -862,7 +731,7 @@ private fun ModelSlotCard(
                     // Remove button
                     OutlinedButton(
                         onClick = onRemove,
-                        enabled = entry != null && !isBusy,
+                        enabled = entry != null && !isBusy && !locked,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))

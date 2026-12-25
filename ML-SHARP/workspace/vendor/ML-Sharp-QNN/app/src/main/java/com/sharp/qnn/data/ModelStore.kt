@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,8 @@ import com.sharp.qnn.util.FileUtil.ensureDir
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
@@ -61,12 +64,21 @@ class ModelStore(
     // flag is used to discard the result once it returns)
     private val cancelRequested = ConcurrentHashMap.newKeySet<ModelType>()
 
+    private val initialScan = CompletableDeferred<Unit>()
+    suspend fun awaitInitialScan() = initialScan.await()
+
     init {
         // On init, restore persisted metadata (keeping importTime etc.) first,
         // then scan directories to align with actual files
         scope.launch {
-            loadFromDisk()
-            scanModelDirectory()
+            try {
+                loadFromDisk()
+                scanModelDirectory()
+            } catch (e: Exception) {
+                android.util.Log.e(TAG, "Initial model scan failed", e)
+            } finally {
+                initialScan.complete(Unit)
+            }
         }
     }
 
@@ -82,7 +94,7 @@ class ModelStore(
 
     /** dlc 目录: .dlc 模型 */
     /** dlc directory: .dlc models */
-    private fun dlcDir(): File = File(modelRootDir(), "dlc").also { ensureDir(it) }
+    internal fun dlcDir(): File = File(modelRootDir(), "dlc").also { ensureDir(it) }
 
     /** Get the model info of a slot */
     fun getModel(type: ModelType): ModelEntry? = _models.value[type]
@@ -175,31 +187,34 @@ class ModelStore(
 
             val hash = shortHash(entry.sourcePath + entry.importTime)
             val outBin = File(binDir(), "${type.code}_$hash.bin")
+            // Never let a process death expose an unfinished graph as a usable .bin.
+            val staging = File(outBin.parentFile, outBin.name + ".compiling")
             android.util.Log.i(TAG, "Compile start ${type.displayName}: ${entry.sourcePath}")
 
             // QnnJni.compileDlc is a blocking JNI call (may take tens of seconds),
             // so it must run on an IO thread
             val compileStart = System.currentTimeMillis()
             val ok = withContext(Dispatchers.IO) {
-                QnnJni.compileDlc(type.code, entry.sourcePath, outBin.absolutePath)
+                QnnJni.compileDlc(type.code, entry.sourcePath, staging.absolutePath)
             }
             val elapsed = System.currentTimeMillis() - compileStart
 
             // Check whether compilation was cancelled
             if (cancelRequested.remove(type)) {
-                runCatching { if (outBin.exists()) outBin.delete() }
+                runCatching { staging.delete() }
                 updateEntry(type, entry.copy(status = ModelStatus.UNCOMPILED))
                 android.util.Log.i(TAG, "Compile cancelled: ${type.displayName}")
                 return@withLock Result.failure(IOException(MsgKey.ERR_COMPILE_CANCEL))
             }
 
-            if (!ok) {
+            if (!ok || QnnJni.validateModelFile(staging.absolutePath, "bin") != null) {
                 // Compilation failed: clean up a possibly partial artifact
-                runCatching { if (outBin.exists()) outBin.delete() }
+                runCatching { staging.delete() }
                 updateEntry(type, entry.copy(status = ModelStatus.UNCOMPILED))
                 return@withLock Result.failure(IOException(MsgKey.ERR_DLC_NATIVE))
             }
 
+            Files.move(staging.toPath(), outBin.toPath(), StandardCopyOption.ATOMIC_MOVE)
             updateEntry(type, entry.copy(
                 compiledBinPath = outBin.absolutePath,
                 status = ModelStatus.COMPILED
@@ -282,7 +297,7 @@ class ModelStore(
      */
     suspend fun scanModelDirectory() = mutex.withLock {
         withContext(Dispatchers.IO) {
-            val binFiles = binDir().listFiles()?.filter { it.isFile } ?: emptyList()
+            val binFiles = binDir().listFiles()?.filter { it.isFile && it.length() > 0 } ?: emptyList()
             val dlcFiles = dlcDir().listFiles()?.filter { it.isFile } ?: emptyList()
 
             val map = mutableMapOf<ModelType, ModelEntry>()
@@ -311,9 +326,9 @@ class ModelStore(
         // 0. Persisted metadata first: keeps the imported file name/format so an
         //    artifact does not shadow the source
         if (persisted != null) {
-            val srcFile = File(persisted.sourcePath).takeIf { it.exists() }
+            val srcFile = File(persisted.sourcePath).takeIf { it.isFile && it.length() > 0 }
             if (srcFile != null) {
-                val compiled = persisted.compiledBinPath?.let { File(it) }?.takeIf { it.exists() }
+                val compiled = persisted.compiledBinPath?.let { File(it) }?.takeIf { it.isFile && it.length() > 0 }
                 // COMPILING only exists mid-compilation; seeing it during a scan
                 // (e.g. after app restart) means compilation was interrupted, so reset
                 val status = when {
