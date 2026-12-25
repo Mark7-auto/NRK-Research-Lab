@@ -1,5 +1,9 @@
 # NRK Research Lab
 
+[下载 NRK Spatial 1.4.2-preview APK](https://github.com/Mark7-auto/NRK-Research-Lab/releases/tag/spatial-v1.4.2-preview) · [源码与真机测试](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.2-preview)
+
+Android 12 及以上，arm64-v8a，高通手机预览验证。使用调试签名，模型需单独准备。进入空间预览，点左上角的「轻量补偿」即可体验精细补偿。
+
 [NRK Spatial Android 1.4.1-preview 源码与说明](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.1-preview)
 
 以下为早期研究记录。
