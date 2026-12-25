@@ -61,7 +61,39 @@ function orientationAngle() {
     return 0;
 }
 
+// Retain the original composition on landscape photos. Resize only the 3D surface.
+// Tool dock and invisible joystick stay anchored to the entire WebView.
+function fitWidePhoto(viewer, canvas) {
+    const value = new URLSearchParams(window.location.search).get('photoSize');
+    const match = /^(\d{2,5})x(\d{2,5})$/.exec(value || '');
+    if (!match) return;
+    const width = Number(match[1]), height = Number(match[2]);
+    if (!(height >= 64 && width <= 65536 && width > height)) return;
+    const app = viewer.global.app;
+    const update = () => {
+        const ratio = Math.min(window.innerWidth / width, window.innerHeight / height);
+        if (!Number.isFinite(ratio) || ratio <= 0) return;
+        const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
+        Object.assign(canvas.style, {
+            position: 'fixed', margin: '0px',
+            left: Math.round((window.innerWidth - w) / 2) + 'px',
+            top: Math.round((window.innerHeight - h) / 2) + 'px'
+        });
+        app.setCanvasFillMode('NONE', w, h);
+        app.renderNextFrame = true;
+    };
+    document.documentElement.classList.add('nrk-fitwide');
+    document.documentElement.style.backgroundColor = '#080b0e';
+    document.body.style.backgroundColor = '#080b0e';
+    // PlayCanvas' window resize comes first; recompute from source dimensions each time.
+    window.addEventListener('resize', update);
+    update();
+}
+
+
+
 function setupControls(viewer, cameraManager, canvas) {
+    fitWidePhoto(viewer, canvas);
     const cam = cameraManager.camera;
     const cameraEntity = (() => {
         try {

@@ -33,8 +33,8 @@ android {
         val preview = providers.gradleProperty("spatialPreview").orNull == "true"
         buildConfigField("boolean", "DEVICE_FILL", (lab || preview).toString())
         if (preview && !lab) {
-            versionCode = 9
-            versionName = "1.4.1-preview"
+            versionCode = 10
+            versionName = "1.4.2-preview"
         }
         if (lab) {
             applicationId = "com.sharp.qnn.lab"

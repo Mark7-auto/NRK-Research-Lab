@@ -8,14 +8,17 @@ import java.security.MessageDigest
 
 /** On-device or PC-approved extra vertices. Original PLY data and camera trailer stay immutable. */
 enum class FillMode(val title: String) {
-    COVER("增强补偿"), RAW("原始模型"), LIGHT("轻量补偿"), LOCAL("局部深度·实验")
+    FINE("精细补偿"), COVER("增强补偿"), RAW("原始模型"), LIGHT("轻量补偿"), LOCAL("局部深度·实验")
 }
 
 internal class SpatialLayer private constructor(
-    private val header: ByteArray, private val extra: ByteArray, val pushCap: Float
+    private val header: ByteArray, private val extra: ByteArray, val pushCap: Float,
+    val effectiveMode: FillMode = FillMode.COVER,
+    private val joint: JointLayerZ6? = null
 ) {
-    val length get() = RAW_BYTES + extra.size
+    val length get() = joint?.length ?: (RAW_BYTES + extra.size)
     fun send(file: File, out: OutputStream) {
+        joint?.let { it.send(file, out); return }
         file.inputStream().buffered(65536).use { input ->
             input.skipNBytesCompat(HEADER)
             out.write(header)
@@ -39,7 +42,35 @@ internal class SpatialLayer private constructor(
         const val STRIDE = 56
         const val RAW_BYTES = 66061086L
         const val HEADER = RAW_BYTES.toInt() - COUNT * STRIDE - 128
+        // Keep one immutable point stream per open preview. Never rewrite the input file.
+        private fun fine(file: File, diagnostic: Boolean): SpatialLayer? {
+            val start = android.os.SystemClock.elapsedRealtime()
+            try {
+                val layer = JointLayerZ6.generate(file)
+                if (layer.fill != null && layer.addedCount in 1..12000 &&
+                    layer.cap.isFinite() && layer.cap > 0f) {
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - start
+                    Log.i("SpatialLab", "mode=FINE device=${layer.addedCount} rows=${layer.overlay?.count ?: 0} " +
+                        "overlayBytes=${layer.overlay?.bytes ?: 0} generatedMs=$elapsed cap=${layer.cap}")
+                    return SpatialLayer(ByteArray(0), ByteArray(0), layer.cap, FillMode.FINE, layer)
+                }
+            } catch (ex: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return null
+            } catch (ex: Exception) {
+                Log.w("SpatialLab", "Fine layer unavailable (${ex.javaClass.simpleName})")
+            } catch (ex: OutOfMemoryError) {
+                // Avoid another allocation-heavy pass on a constrained device.
+                Log.w("SpatialLab", "Fine layer exceeded memory budget, using original")
+                return null
+            }
+            if (Thread.currentThread().isInterrupted) return null
+            Log.i("SpatialLab", "mode=FINE fallback=LIGHT")
+            return generate(file, diagnostic, FillMode.LIGHT)
+        }
+
         fun generate(file: File, diagnostic: Boolean, mode: FillMode): SpatialLayer? {
+            if (mode == FillMode.FINE) return fine(file, diagnostic)
             val t = android.os.SystemClock.elapsedRealtime()
             return try {
                 val candidate = when(mode) {
@@ -58,8 +89,11 @@ internal class SpatialLayer private constructor(
                         val digest = MessageDigest.getInstance("SHA-256").digest(candidate.extra)
                         Log.i("SpatialLab", "deviceDigest=" + digest.joinToString("") { "%02x".format(it) })
                     }
-                    SpatialLayer(candidate.header, candidate.extra, candidate.cap)
+                    SpatialLayer(candidate.header, candidate.extra, candidate.cap, mode)
                 }
+            } catch (e: OutOfMemoryError) {
+                Log.w("SpatialLab", "Using original under memory pressure")
+                null
             } catch (e: Exception) {
                 Log.w("SpatialLab", "device generation failed, using original", e)
                 null

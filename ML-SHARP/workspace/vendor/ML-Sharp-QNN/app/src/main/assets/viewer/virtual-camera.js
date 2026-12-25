@@ -373,6 +373,78 @@ function lerp(a, b, t) {
     return a + (b - a) * t;
 }
 
+// Safety for very distant subjects and narrow lenses. Do not change the user's
+// initial distance, touch scale, or the current manual camera when samples arrive.
+export function passiveReference(c, base = c.basePose) {
+    const initial = c.initialPose.distance;
+    if (!c.limits?.hasWideSupport || !(initial > 0 && c.nearDepth > 5 * initial && Number.isFinite(c.nearDepth))) return base;
+    const weight = smoothstep01(Math.min(1, (c.nearDepth / initial - 5) / 3));
+    const offset = (c.nearDepth - initial) * weight;
+    return { ...base, distance: Math.min(MAX_DIST, base.distance + offset) };
+}
+function passiveOrbit(c, yaw, pitch = 0) {
+    const pose = orbitPoseAroundAnchor(passiveReference(c), yaw, pitch);
+    pose.distance = c.basePose.distance;
+    return pose;
+}
+// Relative near/far parallax alone can treat a common 50% image shift as safe.
+// Enforce an absolute screen-space budget for both directions, not just the positive peak.
+export function boundedSwing(c, target, axis, maxSwingDeg) {
+    const base = passiveReference(c);
+    const solved = solveParallax(base, c.view, c.samples, target, { axis, maxSwingDeg });
+    if (!solved) return null;
+    const vertical = axis === 'vertical';
+    // Sensor browsing is manually directed and uses the same outer limit as rotate mode.
+    const budget = maxSwingDeg === GYRO_CAMERA_LIMIT_DEG ? .14 : Math.min(.10, .035 + target * 4);
+    const ready = prepareVisible(base, c.view, c.samples);
+    const measure = a => measurePrepared(base, c.view, ready, vertical ? 0 : a, true, vertical ? a : 0, axis);
+    let deg = solved.amplitudeDeg, peak = solved.peakMeasure;
+    for (let i = 0; i < 4; i++) {
+        const reverse = measure(-deg);
+        const screen = Math.max(peak?.p95Abs ?? Infinity, reverse?.p95Abs ?? Infinity);
+        if (screen <= budget) {
+            return { ...solved, clamped: solved.clamped || deg !== solved.amplitudeDeg,
+                amplitudeDeg: deg, yawDeg: vertical ? 0 : deg, pitchDeg: vertical ? deg : 0,
+                achievedParallax: peak.parallax, peakMeasure: peak, screenP95: screen, budget };
+        }
+        deg = Number.isFinite(screen) ? deg * .97 * budget / screen : deg * .25;
+        peak = measure(deg);
+    }
+    return { ...solved, clamped: true, amplitudeDeg: 0, yawDeg: 0, pitchDeg: 0,
+        achievedParallax: 0, peakMeasure: measure(0), screenP95: 0, budget };
+}
+// Pure horizontal translation stays horizontal. Respect empty margins at the
+// outer image edge. A cropped portrait viewport can spend the measured overscan.
+export function slideLimits(points, pose, view, limits) {
+    const tv = viewTans({ ...view, fov: pose.fov });
+    const both = [[], []];
+    // Replacing the focus of a distant shot requires support across the image.
+    // A few isolated center samples give no information about edge visibility.
+    const supported = new Uint8Array(144);
+    let tiles = 0;
+    for (let i=0; points && i+2<points.length; i+=3) {
+        const p = projectPoint(pose, view, points[i], points[i+1], points[i+2]);
+        if (!p || !Number.isFinite(p.u) || !(Math.abs(p.v) < 1)) continue;
+        both[p.u<0 ? 0 : 1].push(Math.abs(p.u));
+        if (Math.abs(p.u)<1) {
+            const j=Math.floor((p.v+1)*6)*12+Math.floor((p.u+1)*6);
+            if (!supported[j]) {supported[j]=1;tiles++;}
+        }
+    }
+    function padding(list) {
+        if (list.length < 32) return 0;
+        list.sort((a,b)=>a-b);
+        return .5 * Math.max(0, list[Math.floor(.975*list.length)] - 1);
+    }
+    const margin = Math.min(padding(both[0]),padding(both[1]));
+    const bound = 2 * tv.tanH * Math.min(.36,.10 + margin);
+    return { ...limits, hasWideSupport: tiles>=72, left: Math.min(limits.left,bound), right: Math.min(limits.right,bound) };
+}
+function lensAngle(c, axis, fraction) {
+    const t = viewTans(c.view);
+    return Math.atan(2 * fraction * (axis === 'vertical' ? t.tanV : t.tanH)) / DEG;
+}
+
 export class VirtualCamera {
     constructor(options = {}) {
         if (!options.pose) throw new Error('VirtualCamera requires an initial pose');
@@ -385,7 +457,7 @@ export class VirtualCamera {
         this.samples = options.samples || null;
         this.route = 'orbit';
         this.nearDepth = flightDepth(this.samples, this.initialPose, this.view);
-        this.limits = sceneLimits(this.samples, this.initialPose, this.view);
+        this.limits = slideLimits(this.samples, this.initialPose, this.view, sceneLimits(this.samples, this.initialPose, this.view));
         this.progress = 0;
         this.travelSign = 1;
         this.steering = 0;
@@ -468,8 +540,7 @@ export class VirtualCamera {
         const target = AUTO_TARGET_PARALLAX[this.preset];
         let calibration = null;
         if (this.samples) {
-            const view = { aspect: this.aspect, horizontalFov: this.horizontalFov };
-            const solved = solveAutoAmplitude(this.basePose, view, this.samples, target);
+            const solved = boundedSwing(this, target, 'horizontal', AUTO_MAX_SWING_DEG);
             if (solved) {
                 calibration = {
                     source: 'ply',
@@ -499,19 +570,23 @@ export class VirtualCamera {
                 peakMeasure: null
             };
         }
+        if (calibration.source === 'fallback') {
+            const bound = lensAngle(this, 'horizontal', .065);
+            calibration.clamped = calibration.amplitudeDeg > bound;
+            calibration.amplitudeDeg = Math.min(bound, calibration.amplitudeDeg);
+        }
         this.calibration = calibration;
         this._setAmplitudeTarget(calibration.amplitudeDeg);
         this.calibrationDirty = false;
     }
 
     _recalculateGyroCalibration() {
-        const view = { aspect: this.aspect, horizontalFov: this.horizontalFov };
         const T = GYRO_TARGET_PARALLAX;
         const maxSwing = GYRO_CAMERA_LIMIT_DEG;
         let calibration = null;
         if (this.samples) {
-            const horizontal = solveParallax(this.basePose, view, this.samples, T.horizontal, { axis: 'horizontal', maxSwingDeg: maxSwing });
-            const vertical = solveParallax(this.basePose, view, this.samples, T.vertical, { axis: 'vertical', maxSwingDeg: maxSwing });
+            const horizontal = boundedSwing(this, T.horizontal, 'horizontal', maxSwing);
+            const vertical = boundedSwing(this, T.vertical, 'vertical', maxSwing);
             if (horizontal && vertical) {
                 calibration = {
                     source: 'ply',
@@ -540,6 +615,14 @@ export class VirtualCamera {
                     targetParallax: T.vertical, achievedParallax: null, clamped: false, metric: 'fallback-fixed-amplitude', peakMeasure: null
                 }
             };
+        }
+        if (calibration.source === 'fallback') {
+            for (const axis of ['horizontal','vertical']) {
+                const d = calibration[axis], limit = lensAngle(this, axis, .065);
+                d.clamped = d.amplitudeDeg > limit;
+                d.amplitudeDeg = Math.min(limit, d.amplitudeDeg);
+                d[axis === 'horizontal' ? 'yawDeg' : 'pitchDeg'] = d.amplitudeDeg;
+            }
         }
         this.gyroCalibration = calibration;
         this.gyroCalibrationDirty = false;
@@ -634,7 +717,7 @@ export class VirtualCamera {
     setSamples(samples, cap = 0) {
         this.pushCap = Number.isFinite(cap) && cap > 0 ? cap : Infinity;
         this.nearDepth = flightDepth(samples, this.initialPose, this.view);
-        this.limits = sceneLimits(samples, this.initialPose, this.view);
+        this.limits = slideLimits(samples, this.initialPose, this.view, sceneLimits(samples, this.initialPose, this.view));
         if (!this.nearDepth) this.setRoute('orbit');
         this.samples = samples || null;
         this.calibrationDirty = true;
@@ -658,7 +741,7 @@ export class VirtualCamera {
         this.horizontalFov = h;
         if (this.route !== 'orbit') this._blendRoute();
         this.nearDepth = flightDepth(this.samples, this.initialPose, this.view);
-        this.limits = sceneLimits(this.samples, this.initialPose, this.view);
+        this.limits = slideLimits(this.samples, this.initialPose, this.view, sceneLimits(this.samples, this.initialPose, this.view));
         if (!this.nearDepth) this.setRoute('orbit');
         this.calibrationDirty = true;
         this.gyroCalibrationDirty = true;
@@ -1045,6 +1128,10 @@ export class VirtualCamera {
                 maxYaw = Math.min(GYRO_CAMERA_LIMIT_DEG, Math.max(0, this.gyroCalibration.horizontal.amplitudeDeg));
                 maxPitch = Math.min(GYRO_CAMERA_LIMIT_DEG, Math.max(0, this.gyroCalibration.vertical.amplitudeDeg));
             }
+            if (mode === 'rotate') {
+                maxYaw = Math.min(maxYaw, lensAngle(this, 'horizontal', .14));
+                maxPitch = Math.min(maxPitch, lensAngle(this, 'vertical', .14));
+            }
             yaw = clamp(dy / denom, -1, 1) * maxYaw * env;
             pitch = clamp(dp / denom, -1, 1) * maxPitch * env;
         }
@@ -1052,7 +1139,7 @@ export class VirtualCamera {
         this.gyroOut.pitch = pitch;
         this.gyroOut.mode = mode;
         if (mode === 'orbit' && (Math.abs(yaw) > 1e-12 || Math.abs(pitch) > 1e-12)) {
-            const gp = orbitPoseAroundAnchor(this.basePose, yaw, pitch);
+            const gp = passiveOrbit(this, yaw, pitch);
             this.gyroPositionDelta = Math.hypot(
                 gp.position.x - this.basePose.position.x,
                 gp.position.y - this.basePose.position.y,
@@ -1076,10 +1163,10 @@ export class VirtualCamera {
             const totalYaw = theta + gyro.yaw;
             const totalPitch = gyro.pitch;
             pose = (Math.abs(totalYaw) > 1e-12 || Math.abs(totalPitch) > 1e-12)
-                ? orbitPoseAroundAnchor(this.basePose, totalYaw, totalPitch)
+                ? passiveOrbit(this, totalYaw, totalPitch)
                 : clonePose(this.basePose);
         } else {
-            pose = Math.abs(theta) > 1e-12 ? orbitPoseAroundAnchor(this.basePose, theta) : clonePose(this.basePose);
+            pose = Math.abs(theta) > 1e-12 ? passiveOrbit(this, theta) : clonePose(this.basePose);
             if (hasGyro) {
                 pose.angles.y += gyro.yaw;
                 pose.angles.x = clamp(pose.angles.x + gyro.pitch, -MAX_PITCH, MAX_PITCH);
@@ -1158,8 +1245,8 @@ export class VirtualCamera {
     }
 
     getState() {
-        const baseFocus = focusPoint(this.basePose);
-        const initialFocus = focusPoint(this.initialPose);
+        const baseFocus = focusPoint(passiveReference(this, this.basePose));
+        const initialFocus = focusPoint(passiveReference(this, this.initialPose));
         const wrap = wrapAngleDeg(this.basePose.angles.y - this.initialPose.angles.y);
         const anchorProjection = projectPoint(this.currentPose, this.view, baseFocus.x, baseFocus.y, baseFocus.z);
         return {

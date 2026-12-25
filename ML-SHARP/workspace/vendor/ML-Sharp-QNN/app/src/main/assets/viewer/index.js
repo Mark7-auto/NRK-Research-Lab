@@ -79491,6 +79491,8 @@ struct SplatCorner {
 };
 `;
 
+// Keep the standard two-pixel threshold outside the opt-in fine layer.
+const nrkSplatMin = new URLSearchParams(globalThis.location?.search).get('fine') === '1' ? '1.5' : '2.0';
 var gsplatCornerVS$1 = `
 uniform vec4 viewport_size;
 void computeCovariance(vec4 rotation, vec3 scale, out vec3 covA, out vec3 covB) {
@@ -79536,7 +79538,7 @@ bool initCornerCov(SplatSource source, SplatCenter center, out SplatCorner corne
 	float vmin = min(1024.0, min(viewport_size.x, viewport_size.y));
 	float l1 = 2.0 * min(sqrt(2.0 * lambda1), vmin);
 	float l2 = 2.0 * min(sqrt(2.0 * lambda2), vmin);
-	if (l1 < 2.0 && l2 < 2.0) {
+	if (l1 < ${nrkSplatMin} && l2 < ${nrkSplatMin}) {
 		return false;
 	}
 	vec2 c = center.proj.ww * viewport_size.zw;
@@ -80292,7 +80294,7 @@ fn initCornerCov(source: ptr<function, SplatSource>, center: ptr<function, Splat
 	let vmin = min(1024.0, min(uniform.viewport_size.x, uniform.viewport_size.y));
 	let l1 = 2.0 * min(sqrt(2.0 * lambda1), vmin);
 	let l2 = 2.0 * min(sqrt(2.0 * lambda2), vmin);
-	if (l1 < 2.0 && l2 < 2.0) {
+	if (l1 < ${nrkSplatMin} && l2 < ${nrkSplatMin}) {
 		return false;
 	}
 	let c = center.proj.ww * uniform.viewport_size.zw;

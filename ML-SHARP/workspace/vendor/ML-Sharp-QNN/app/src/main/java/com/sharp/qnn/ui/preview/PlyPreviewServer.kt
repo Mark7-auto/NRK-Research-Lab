@@ -27,15 +27,18 @@ class PlyPreviewServer(
     private val context: Context,
     private val mode: FillMode = FillMode.COVER,
     private val benchmark: Boolean = false,
-    private val onLayer: (Boolean) -> Unit = {}
+    private val onLayer: (FillMode) -> Unit = {}
 ) {
 
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
+    private val generating = java.util.concurrent.atomic.AtomicReference<Thread?>()
     private val running = AtomicBoolean(false)
 
     @Volatile
     private var settingsBody: ByteArray = buildSettings(50.0)
+    var frameSuffix: String = ""
+        private set
 
     /** Bound port, or 0 when the server is not running. */
     @Volatile
@@ -53,6 +56,7 @@ class PlyPreviewServer(
             serverSocket = socket
             port = socket.localPort
             running.set(true)
+            frameSuffix = ""
             settingsBody = buildSettings(fovFromPly(plyFile) ?: 50.0)
             acceptThread = Thread({ acceptLoop(socket, plyFile) }, "ply-preview-server").apply {
                 isDaemon = true
@@ -67,6 +71,7 @@ class PlyPreviewServer(
 
     fun stop() {
         running.set(false)
+        generating.getAndSet(null)?.interrupt()
         runCatching { serverSocket?.close() }
         serverSocket = null
         acceptThread = null
@@ -76,13 +81,21 @@ class PlyPreviewServer(
     private fun acceptLoop(socket: ServerSocket, plyFile: File) {
         // Both the renderer and calibration reader must see the same immutable vertex list.
         val layer = lazy {
-            val result = when {
-                mode == FillMode.RAW -> null
-                context.packageName == "com.sharp.qnn.lab" || com.sharp.qnn.BuildConfig.DEVICE_FILL -> SpatialLayer.generate(plyFile, benchmark, mode)
-                else -> SpatialLayer.load(plyFile)
+            val worker = Thread.currentThread()
+            if (!generating.compareAndSet(null, worker)) return@lazy null
+            val result = try {
+                if (socket.isClosed || !running.get()) return@lazy null
+                when {
+                    mode == FillMode.RAW -> null
+                    context.packageName == "com.sharp.qnn.lab" || com.sharp.qnn.BuildConfig.DEVICE_FILL ->
+                        SpatialLayer.generate(plyFile, benchmark, mode)
+                    else -> SpatialLayer.load(plyFile)
+                }
+            } finally {
+                generating.compareAndSet(worker, null)
             }
             android.os.Handler(context.mainLooper).post {
-                if (running.get() && !socket.isClosed) onLayer(result != null)
+                if (running.get() && !socket.isClosed) onLayer(result?.effectiveMode ?: FillMode.RAW)
             }
             result
         }
@@ -151,6 +164,9 @@ class PlyPreviewServer(
                     else -> sendText(socket, 404, "not found")
                 }
             }
+        } catch (e: IllegalStateException) {
+            // Source changed during a read. Close this response instead of mixing snapshots.
+            android.util.Log.w("SpatialLab", "Preview stream invalidated")
         } catch (e: IOException) {
             // Client went away; nothing to do.
         }
@@ -214,6 +230,8 @@ class PlyPreviewServer(
         }
         if (elementName.isNotEmpty()) elements += Element(elementName, elementCount, stride)
 
+        var width: Int? = null
+        var fx: Float? = null
         var fy: Float? = null
         var height: Int? = null
         for (element in elements) {
@@ -223,17 +241,23 @@ class PlyPreviewServer(
                     val bytes = readFully(input, 36) ?: return null
                     val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
                     val values = FloatArray(9) { buffer.getFloat() }
+                    fx = values[0]
                     fy = values[4]
                     if (!skipFully(input, byteCount - 36)) return null
                 }
                 element.name == "image_size" && byteCount >= 8 -> {
                     val bytes = readFully(input, 8) ?: return null
                     val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+                    width = buffer.getInt(0)
                     height = buffer.getInt(4)
                     if (!skipFully(input, byteCount - 8)) return null
                 }
                 else -> if (!skipFully(input, byteCount)) return null
             }
+        }
+        PhotoFrame.wide(width,height,fx)?.let {
+            frameSuffix = it.suffix
+            return it.fov
         }
         val focal = fy ?: return null
         val imageHeight = height ?: return null
@@ -340,4 +364,3 @@ class PlyPreviewServer(
         out.write(header.toByteArray(Charsets.ISO_8859_1))
     }
 }
-

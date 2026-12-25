@@ -80,7 +80,11 @@ class PipelineManager(
      * @return 成功与否
      * @return success/failure
      */
-    suspend fun runPipeline(imageUri: Uri, overrideFpx: Float? = null): Result<Unit> = runMutex.withLock {
+    suspend fun runPipeline(
+        imageUri: Uri,
+        overrideFpx: Float? = null,
+        isolatedCheck: Boolean = false
+    ): Result<Unit> = runMutex.withLock {
         withContext(Dispatchers.IO) {
             try {
                 // Pin the language for this run (detail messages use it)
@@ -141,7 +145,10 @@ class PipelineManager(
                 onStageComplete(PREPARE_STAGE_ID, "Initialization", System.currentTimeMillis() - pipelineStartTime)
 
                 // 2. Prepare the work directory
-                val workDir = File(context.cacheDir, "sharp_work").also {
+                // A diagnostic run must not replace the user's most recent point cloud.
+                // Prebuilt QNN libraries expect the complete patch path to fit in 64 bytes.
+                val workName = if (isolatedCheck) "qa142" else "sharp_work"
+                val workDir = File(context.cacheDir, workName).also {
                     if (it.exists()) FileUtil.deleteRecursively(it)
                     ensureDir(it)
                 }

@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (BuildConfig.DEBUG) {
-            val testPly = intent?.getStringExtra("sharp_test_ply")
+            val testPly = testInput("sharp_test_ply")
             if (!testPly.isNullOrBlank()) {
                 setContent {
                     val plyFile = remember { File(testPly) }
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (BuildConfig.DEBUG) {
-            intent?.getStringExtra("sharp_test_image")?.takeIf { it.isNotBlank() }?.let(::startDebugPipelineTest)
+            testInput("sharp_test_image")?.let(::startDebugPipelineTest)
         }
     }
 
@@ -58,8 +58,27 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (BuildConfig.DEBUG) {
-            intent.getStringExtra("sharp_test_image")?.takeIf { it.isNotBlank() }?.let(::startDebugPipelineTest)
+            testInput("sharp_test_image")?.let(::startDebugPipelineTest)
         }
+    }
+
+    // The launcher is exported. A preview self-test may read only a staged,
+    // private fixture. Normal use never creates this directory.
+    private fun testInput(key: String): String? {
+        if (!BuildConfig.DEBUG) return null
+        val path = intent?.getStringExtra(key)?.takeIf { it.isNotBlank() } ?: return null
+        if (packageName == "com.sharp.qnn.lab") return path
+        // Accept a fixture basename only. Android may expose two paths for one private cache.
+        if (!Regex("[A-Za-z0-9_-]{1,64}[.][A-Za-z0-9]{3,4}").matches(path)) return null
+        val dir = File(cacheDir, "spatial-test")
+        val file = File(dir, path)
+        val extensions = if (key == "sharp_test_ply") setOf("ply") else
+            setOf("jpg", "jpeg", "heic", "heif", "webp", "png")
+        if (file.extension.lowercase() !in extensions) return null
+        val noLinks = java.nio.file.LinkOption.NOFOLLOW_LINKS
+        if (!java.nio.file.Files.isDirectory(dir.toPath(), noLinks)) return null
+        if (!java.nio.file.Files.isRegularFile(file.toPath(), noLinks)) return null
+        return file.absolutePath
     }
 
     private fun startDebugPipelineTest(testImage: String) {
@@ -72,7 +91,10 @@ class MainActivity : ComponentActivity() {
             }
             Thread.sleep(1_000)
             val result = runBlocking {
-                app.pipelineManager.runPipeline(Uri.fromFile(File(testImage)))
+                app.pipelineManager.runPipeline(
+                    Uri.fromFile(File(testImage)),
+                    isolatedCheck = packageName != "com.sharp.qnn.lab"
+                )
             }
             Log.i("SHARPTEST", "Pipeline test result=${result.isSuccess} error=${result.exceptionOrNull()?.message}")
         }.start()

@@ -59,10 +59,15 @@ fun PlyPreviewDialog(
     onDismiss: () -> Unit
 ) {
     val lab = LocalContext.current.packageName == "com.sharp.qnn.lab"
-    var compensate by remember(plyFile) { mutableStateOf(if (lab) FillMode.COVER else FillMode.LIGHT) }
-    val modes = if (lab) FillMode.entries.toList() else listOf(FillMode.LIGHT, FillMode.RAW, FillMode.COVER)
+    var compensate by remember(plyFile) { mutableStateOf(if (lab) FillMode.FINE else FillMode.LIGHT) }
+    val modes = if (lab) listOf(FillMode.FINE, FillMode.LIGHT, FillMode.RAW, FillMode.COVER, FillMode.LOCAL) else
+        listOf(FillMode.LIGHT, FillMode.FINE, FillMode.RAW, FillMode.COVER)
+    var transfer by remember(plyFile, plyFile.lastModified()) { mutableStateOf<String?>(null) }
     androidx.compose.runtime.key(plyFile, plyFile.lastModified(), compensate) {
-        PreviewContent(plyFile, benchmark, lab, compensate, { compensate = modes[(modes.indexOf(compensate)+1)%modes.size] }, onDismiss)
+        PreviewContent(plyFile, benchmark, lab, compensate, transfer, { saved ->
+            transfer = saved
+            compensate = modes[(modes.indexOf(compensate)+1)%modes.size]
+        }, onDismiss)
     }
 }
 
@@ -70,17 +75,20 @@ fun PlyPreviewDialog(
 @Composable
 private fun PreviewContent(
     plyFile: File, benchmark: Boolean, lab: Boolean, compensate: FillMode,
-    toggle: () -> Unit, onDismiss: () -> Unit
+    saved: String?, toggle: (String?) -> Unit, onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var active by remember { mutableStateOf<Boolean?>(null) }
+    var active by remember { mutableStateOf<FillMode?>(null) }
+    var capturing by remember { mutableStateOf(false) }
+    var didRestore by remember { mutableStateOf(false) }
     val server = remember { PlyPreviewServer(context, compensate, benchmark) { active = it } }
     var loading by remember { mutableStateOf(true) }
 
     val url = remember(plyFile.absolutePath, plyFile.lastModified()) {
         val port = server.start(plyFile)
         if (port > 0) {
-            "http://127.0.0.1:$port/index.html?content=/scene.ply&settings=/settings.json&noanim"
+            "http://127.0.0.1:$port/index.html?content=/scene.ply&settings=/settings.json&noanim" +
+                server.frameSuffix + if (compensate == FillMode.FINE) "&fine=1" else ""
         } else {
             null
         }
@@ -92,7 +100,9 @@ private fun PreviewContent(
     DisposableEffect(Unit) {
         onDispose {
             server.stop()
-            viewer?.apply { stopLoading(); destroy() }
+            val old = viewer
+            viewer = null
+            old?.apply { stopLoading(); destroy() }
         }
     }
 
@@ -117,6 +127,7 @@ private fun PreviewContent(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
+                            if (saved != null) alpha = 0f
                             setBackgroundColor(AndroidColor.BLACK)
                             settings.apply {
                                 javaScriptEnabled = true
@@ -136,7 +147,16 @@ private fun PreviewContent(
                             overScrollMode = WebView.OVER_SCROLL_NEVER
                             webViewClient = object : WebViewClient() {
                                 override fun onPageFinished(view: WebView?, url: String?) {
-                                    loading = false
+                                    if (view != null && saved != null && !didRestore) {
+                                        didRestore = true
+                                        PreviewPose.apply(view, saved) { restored ->
+                                            if (viewer === view) {
+                                                view.alpha = 1f
+                                                loading = false
+                                                if (!restored) android.util.Log.w("SpatialLab","Camera transfer fell back to initial view")
+                                            }
+                                        }
+                                    } else if (saved == null) loading = false
                                     if (view != null && context.packageName == "com.sharp.qnn.lab" &&
                                         benchmark &&
                                         (plyFile == File(context.filesDir, "bench.ply") ||
@@ -153,6 +173,10 @@ private fun PreviewContent(
                         if (webView.url != url) webView.loadUrl(url)
                     }
                 )
+                if (loading && compensate == FillMode.FINE) {
+                    Text("正在准备精细补偿…", color = Color.White,
+                        modifier = Modifier.align(Alignment.Center).padding(top = 104.dp))
+                }
                 if (loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center).size(36.dp),
@@ -199,13 +223,22 @@ private fun PreviewContent(
                 val label = when {
                     compensate == FillMode.RAW -> "原始模型"
                     active == null -> "分析空间层…"
-                    active == true -> compensate.title
+                    active == compensate -> compensate.title
+                    active == FillMode.LIGHT -> "已回退 · 轻量补偿"
                     else -> "原始模型 · 未补点"
                 }
                 Text(label, color = Color.White, modifier = Modifier.align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.statusBars).padding(12.dp)
                     .background(Color(0xA6253346), RoundedCornerShape(20.dp))
-                    .clickable(enabled = compensate == FillMode.RAW || active != null, onClick = toggle)
+                    .clickable(enabled = !capturing && (compensate == FillMode.RAW || active != null)) {
+                        val web = viewer
+                        if (web == null || (lab && benchmark)) toggle(null) else {
+                            capturing = true
+                            PreviewPose.capture(web) { pose ->
+                                if (viewer === web) toggle(pose)
+                            }
+                        }
+                    }
                     .padding(horizontal = 14.dp, vertical = 10.dp))
             }
             if (controlsVisible) IconButton(

@@ -1,9 +1,12 @@
 Third-party notices for the bundled 3D viewer
 ==============================================
 
-index.html, index.css and index.js are taken unmodified from SuperSplat Viewer v1.11.0
+index.html, index.css and index.js are derived from SuperSplat Viewer v1.11.0
 (https://github.com/playcanvas/supersplat-viewer), which bundles PlayCanvas Engine v2.15.1
 (https://github.com/playcanvas/engine). Both are distributed under the MIT License.
+
+NRK Spatial 1.4.2 adds an optional fine-mode splat size threshold to the
+GLSL and WGSL shader sources in index.js.
 
 SuperSplat Viewer and PlayCanvas Engine
 ---------------------------------------
