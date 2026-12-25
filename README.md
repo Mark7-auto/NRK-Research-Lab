@@ -1,8 +1,16 @@
 # NRK Research Lab
 
-[下载 NRK Spatial 1.4.2-preview APK](https://github.com/Mark7-auto/NRK-Research-Lab/releases/tag/spatial-v1.4.2-preview) · [源码与真机测试](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.2-preview)
+## NRK Spatial 1.4.3-preview
 
-Android 12 及以上，arm64-v8a，高通手机预览验证。使用调试签名，模型需单独准备。进入空间预览，点左上角的「轻量补偿」即可体验精细补偿。
+[直接下载 Android APK](https://github.com/Mark7-auto/NRK-Research-Lab/releases/download/spatial-v1.4.3-preview/NRK-Spatial-1.4.3-preview-11-e75e482064.apk) · [发布页与校验文件](https://github.com/Mark7-auto/NRK-Research-Lab/releases/tag/spatial-v1.4.3-preview) · [首次使用教程与测试](https://github.com/Mark7-auto/NRK-Research-Lab/blob/spatial/1.4.3-preview/ML-SHARP/workspace/vendor/ML-Sharp-QNN/docs/NRK-1.4.3-preview.md) · [源码](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.3-preview)
+
+需要 Android 12 及以上、arm64-v8a 和支持 QNN HTP 的骁龙设备。安装后打开 NRK Spatial，在首页点「准备空间模型」。应用会下载约 659 MB 的核心模型，校验后在手机上编译。建议连接 Wi-Fi，预留 3 GB。完成后即可离线选图、推理和预览。
+
+这是使用调试签名的研究预览版，APK 不含权重。[Apple SHARP 模型许可](https://github.com/apple/ml-sharp/blob/main/LICENSE_MODEL)限定非商业科学研究和学术开发，排除产品开发和商业使用。
+
+### 历史版本
+
+[NRK Spatial 1.4.2-preview 发布页](https://github.com/Mark7-auto/NRK-Research-Lab/releases/tag/spatial-v1.4.2-preview) · [源码与真机测试](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.2-preview)
 
 [NRK Spatial Android 1.4.1-preview 源码与说明](https://github.com/Mark7-auto/NRK-Research-Lab/tree/spatial/1.4.1-preview)
 
